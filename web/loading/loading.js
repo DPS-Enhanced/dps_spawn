@@ -176,6 +176,20 @@ function playSong(index) {
 if (songs.length) {
     audio.volume = config.musicVolume ?? 0.2;
     $('music').hidden = false;
+
+    // When a song ends, the next one plays. With one song in the list it plays again.
+    audio.loop = false;
+    audio.addEventListener('ended', () => playSong(song + 1));
+
+    // A song that is listed but cannot be played, because its file is not there, is skipped.
+    // If none of them can be played, the music line is hidden and the screen carries on.
+    let missing = 0;
+    audio.addEventListener('playing', () => { missing = 0; });
+    audio.addEventListener('error', () => {
+        missing += 1;
+        if (missing >= songs.length) { $('music').hidden = true; return; }
+        playSong(song + 1);
+    });
     playSong(Math.floor(Math.random() * songs.length));
 
     window.addEventListener('keydown', (event) => {

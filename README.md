@@ -14,6 +14,15 @@ Loading screen video: ["FiveM Loadingscreen #16"](https://www.youtube.com/watch?
 Warraa_. Free to use with credit. The video file is not in this repository. See "The loading
 video" below.
 
+Loading screen music, on the DPS server. None of these files is in this repository.
+
+- "Athena", "Iridium" and "White Tiger" by Karl Casey @ White Bat Audio, from the mix
+  ["80's Synthwave Playlist - Neon Skylines"](https://www.youtube.com/watch?v=YrRhEWiHBjU). Free
+  to use with credit.
+- ["Aggressive Computer Gaming"](https://www.youtube.com/watch?v=wHa7dQWTvcQ) by Alex Productions,
+  under the [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/)
+  licence. A fade in and a fade out were added.
+
 ## What it does
 
 - **A DPS screen** in place of the heist map. A list of cards on the left, the world on the right.
