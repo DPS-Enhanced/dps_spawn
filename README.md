@@ -20,6 +20,27 @@ this resource is.
 - **Homes.** Any property you own shows as a card (needs `qbx_properties`).
 - **A welcome for new characters.** A slow flight in over the city, with the server's name, before
   the list opens.
+- **A loading screen** in the same look, with a progress block, news, server information, a
+  staff list, links and music. Its settings are in `web/loading/config.js`.
+
+## The look
+
+Both screens are drawn in version 2 of the
+[DPS look](https://github.com/DPS-Enhanced/dps-enhanced/blob/main/docs/design-language.md), the
+same as the [DPS HUD](https://github.com/DPS-Enhanced/dps_hud): short labels in a narrow slanted
+face, blocks on haze with an orange edge and soft corners, the thing in focus lit cream.
+
+- **The fonts ship inside the resource**, in `web/fonts`. Nothing in the look is loaded from the
+  internet. Barlow Condensed is under the SIL Open Font License, and its licence is beside it.
+- The progress bar on the loading screen is a block whose fill is the progress, with the step
+  written inside it.
+- Sizes follow the screen's height, so both screens scale as the HUD does.
+- The colours are set in `web/style.css` and `web/loading/loading.css`. A loading screen runs
+  before any resource has started, so it cannot take them from anywhere else.
+
+**The loading screen's background** is one of a YouTube video, a video file or pictures, set in
+`web/loading/config.js`. A YouTube video is streamed from the internet. A file or pictures ship
+with the resource.
 
 ## Install
 

@@ -6,7 +6,7 @@ use_experimental_fxv2_oal 'yes'
 name 'dps_welcome'
 author 'DPS Enhanced. A port of qbx_spawn by the Qbox Project.'
 description 'Spawn selection for Qbox: a DPS screen with a camera over each spawn point, job spawns and a first-time welcome. A port of qbx_spawn.'
-version '0.2.0'
+version '0.3.0'
 repository 'https://github.com/DPS-Enhanced/dps-enhanced'
 license 'GPL-3.0-or-later'
 
