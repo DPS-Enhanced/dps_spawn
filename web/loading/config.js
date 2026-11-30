@@ -61,14 +61,16 @@ window.DPS_LOADING = {
     // ---------- Music ----------
     // Sound files in this folder. Any .ogg or .mp3 here is picked up. Leave the list empty
     // for no music. Only use music you have the right to use, and credit it in the README.
-    //   { file: 'song.ogg', title: 'Artist - Song' }
+    //   { file: 'song.ogg', title: 'Song' }
+    // The title is shown on the loading screen, so it is the song's name only. Who made it
+    // goes in the README, not on the screen.
     // The files are not in the public repository. A file that is listed but missing is
     // skipped, so the screen still works without them.
     music: [
-        { file: 'athena.ogg', title: 'White Bat Audio - Athena' },
-        { file: 'iridium.ogg', title: 'White Bat Audio - Iridium' },
-        { file: 'white-tiger.ogg', title: 'White Bat Audio - White Tiger' },
-        { file: 'aggressive-computer-gaming.ogg', title: 'Alex Productions - Aggressive Computer Gaming' },
+        { file: 'athena.ogg', title: 'Athena' },
+        { file: 'iridium.ogg', title: 'Iridium' },
+        { file: 'white-tiger.ogg', title: 'White Tiger' },
+        { file: 'aggressive-computer-gaming.ogg', title: 'Aggressive Computer Gaming' },
     ],
     musicVolume: 0.2,
 };
