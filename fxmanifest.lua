@@ -43,6 +43,9 @@ files {
     'web/index.html',
     'web/style.css',
     'web/app.js',
+    -- The fonts of the DPS look. They ship here so nothing is loaded from the internet. Both
+    -- the spawn screen and the loading screen use them.
+    'web/fonts/*',
     'web/loading/index.html',
     'web/loading/loading.css',
     'web/loading/loading.js',

@@ -21,15 +21,9 @@ function send(name, data) {
     }).catch(() => {});
 }
 
-// dps_lib's theme uses plain names (navy, accent); the style sheet uses --dps-navy, --dps-accent.
-function applyTheme(theme) {
-    if (!theme) return;
-    for (const [name, value] of Object.entries(theme)) {
-        if (typeof value === 'string' && value.startsWith('#')) {
-            document.documentElement.style.setProperty(`--dps-${name}`, value);
-        }
-    }
-}
+// The colours are set in style.css, from version 2 of the DPS look, the same values the HUD
+// uses. The theme the game sends from dps_lib still holds version 1's colours, so it is not
+// applied here. When dps_lib carries version 2, this screen can take its colours from it again.
 
 function select(index, tellGame) {
     if (!spawns.length || chosen) return;
@@ -84,7 +78,6 @@ window.addEventListener('message', ({ data }) => {
         document.getElementById('welcome-player').textContent = data.firstName ? `Good to have you, ${data.firstName}.` : '';
         welcome.hidden = false;
     } else if (data.action === 'open') {
-        applyTheme(data.theme);
         spawns = data.spawns || [];
         chosen = false;
         document.getElementById('server-name').textContent = data.serverName || '';
