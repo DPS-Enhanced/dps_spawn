@@ -11,11 +11,14 @@ window.DPS_LOADING = {
     //   images   pictures in this folder, shown one after another
     // If none is set, or the video cannot play, the DPS background is shown instead.
     background: {
-        // The video bd_loadingscreen ships with, by GamingCZE11. Swap in your own.
-        // Not every video works: if its owner has switched off playing it on other sites, YouTube
-        // refuses and the DPS background shows instead. Test your video before you rely on it.
-        youtube: 'o9tVz3JbjEs',
-        video: '',
+        // A YouTube video is streamed from the internet each time, and its owner can switch
+        // that off. A video file ships with the resource and always plays. Leave youtube empty
+        // to use the file.
+        youtube: '',
+        // The loading video. To use another clip, replace this one file and keep its name:
+        // web/loading/loading.webm. A .webm in VP9, with no sound, that loops cleanly.
+        // The file is not in the public repository. Put your own in the folder on your server.
+        video: 'loading.webm',
         images: [],
         imageSeconds: 8,
         // How dark the layer over the background is, 0 to 1. Higher is easier to read on.

@@ -10,6 +10,10 @@ This is a port of [qbx_spawn](https://github.com/Qbox-project/qbx_spawn) by the 
 (version 0.1.1). Their spawn logic is the base of this resource, and it is licensed GPL-3.0, as
 this resource is.
 
+Loading screen video: ["FiveM Loadingscreen #16"](https://www.youtube.com/watch?v=zdLtv4EVWJc) by
+Warraa_. Free to use with credit. The video file is not in this repository. See "The loading
+video" below.
+
 ## What it does
 
 - **A DPS screen** in place of the heist map. A list of cards on the left, the world on the right.
@@ -38,9 +42,28 @@ face, blocks on haze with an orange edge and soft corners, the thing in focus li
 - The colours are set in `web/style.css` and `web/loading/loading.css`. A loading screen runs
   before any resource has started, so it cannot take them from anywhere else.
 
-**The loading screen's background** is one of a YouTube video, a video file or pictures, set in
-`web/loading/config.js`. A YouTube video is streamed from the internet. A file or pictures ship
-with the resource.
+## The loading video
+
+The loading screen plays one video file behind everything: `web/loading/loading.webm`.
+
+**The file is not in this repository.** A clip that is free to use is not always ours to
+republish, so each server brings its own. Without the file the screen shows its own dusk
+backdrop, and nothing breaks.
+
+**To use a clip, or swap it for another: put one file in that folder with that name.** Nothing
+else changes. Restart the resource and players see it the next time they join.
+
+What the file should be:
+
+| | |
+|---|---|
+| Format | `.webm`, VP9 |
+| Sound | None. The video plays muted. Music is its own setting. |
+| Loop | The last frame should match the first, so it does not jump when it starts again |
+| Size | Every player downloads it on their first join. 1440p at 60 for under three minutes is about 100 MB. |
+
+The background can also be pictures, or a YouTube video, set in `web/loading/config.js`. A
+YouTube video is streamed from the internet each time and its owner can switch that off.
 
 ## Install
 
