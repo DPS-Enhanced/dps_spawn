@@ -1,6 +1,10 @@
-# dps_welcome
+# dps_spawn
 
 The first screen a player sees after picking a character: where do you want to start?
+
+**This resource was called `dps_welcome` until v0.4.0.** It is our port of `qbx_spawn`, and DPS
+ports keep the original's name with the `dps_` prefix. If you are updating: rename the folder
+to `dps_spawn` and change `ensure dps_welcome` to `ensure dps_spawn` in `server.cfg`.
 
 For Qbox servers on FiveM for GTAV Enhanced.
 
@@ -9,6 +13,19 @@ For Qbox servers on FiveM for GTAV Enhanced.
 This is a port of [qbx_spawn](https://github.com/Qbox-project/qbx_spawn) by the Qbox Project
 (version 0.1.1). Their spawn logic is the base of this resource, and it is licensed GPL-3.0, as
 this resource is.
+
+Loading screen video: ["FiveM Loadingscreen #16"](https://www.youtube.com/watch?v=zdLtv4EVWJc) by
+Warraa_. Free to use with credit. The video file is not in this repository. See "The loading
+video" below.
+
+Loading screen music, on the DPS server. None of these files is in this repository.
+
+- "Athena", "Iridium" and "White Tiger" by Karl Casey @ White Bat Audio, from the mix
+  ["80's Synthwave Playlist - Neon Skylines"](https://www.youtube.com/watch?v=YrRhEWiHBjU). Free
+  to use with credit.
+- ["Aggressive Computer Gaming"](https://www.youtube.com/watch?v=wHa7dQWTvcQ) by Alex Productions,
+  under the [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/)
+  licence. A fade in and a fade out were added.
 
 ## What it does
 
@@ -20,19 +37,59 @@ this resource is.
 - **Homes.** Any property you own shows as a card (needs `qbx_properties`).
 - **A welcome for new characters.** A slow flight in over the city, with the server's name, before
   the list opens.
+- **A loading screen** in the same look, with a progress block, news, server information, a
+  staff list, links and music. Its settings are in `web/loading/config.js`.
+
+## The look
+
+Both screens are drawn in version 2 of the
+[DPS look](https://github.com/DPS-Enhanced/dps-enhanced/blob/main/docs/design-language.md), the
+same as the [DPS HUD](https://github.com/DPS-Enhanced/dps_hud): short labels in a narrow slanted
+face, blocks on haze with an orange edge and soft corners, the thing in focus lit cream.
+
+- **The fonts ship inside the resource**, in `web/fonts`. Nothing in the look is loaded from the
+  internet. Barlow Condensed is under the SIL Open Font License, and its licence is beside it.
+- The progress bar on the loading screen is a block whose fill is the progress, with the step
+  written inside it.
+- Sizes follow the screen's height, so both screens scale as the HUD does.
+- The colours are set in `web/style.css` and `web/loading/loading.css`. A loading screen runs
+  before any resource has started, so it cannot take them from anywhere else.
+
+## The loading video
+
+The loading screen plays one video file behind everything: `web/loading/loading.webm`.
+
+**The file is not in this repository.** A clip that is free to use is not always ours to
+republish, so each server brings its own. Without the file the screen shows its own dusk
+backdrop, and nothing breaks.
+
+**To use a clip, or swap it for another: put one file in that folder with that name.** Nothing
+else changes. Restart the resource and players see it the next time they join.
+
+What the file should be:
+
+| | |
+|---|---|
+| Format | `.webm`, VP9 |
+| Sound | None. The video plays muted. Music is its own setting. |
+| Loop | The last frame should match the first, so it does not jump when it starts again |
+| Size | Every player downloads it on their first join. 1440p at 60 for under three minutes is about 100 MB. |
+
+The background can also be pictures, or a YouTube video, set in `web/loading/config.js`. A
+YouTube video is streamed from the internet each time and its owner can switch that off.
 
 ## Install
 
 1. Put this folder in `resources/[dps]/`.
 2. Do not run `qbx_spawn` as well. This resource answers to its name, so `qbx_core` needs no change.
-3. `ensure dps_welcome` in `server.cfg`.
+3. `ensure dps_spawn` in `server.cfg`.
 
 Needs `ox_lib`, `oxmysql`, `qbx_core` and `dps_lib`.
 
 When the server starts, look for this line in the console:
 
 ```
-[dps_welcome] v0.2.0 ready, answering as qbx_spawn (started)
+[dps_spawn] v0.4.0 ready, answering as qbx_spawn (started)
 ```
 
 If it is red instead, `qbx_core` cannot find the spawn screen. Check that `qbx_spawn` is not also

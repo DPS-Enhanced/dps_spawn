@@ -11,11 +11,14 @@ window.DPS_LOADING = {
     //   images   pictures in this folder, shown one after another
     // If none is set, or the video cannot play, the DPS background is shown instead.
     background: {
-        // The video bd_loadingscreen ships with, by GamingCZE11. Swap in your own.
-        // Not every video works: if its owner has switched off playing it on other sites, YouTube
-        // refuses and the DPS background shows instead. Test your video before you rely on it.
-        youtube: 'o9tVz3JbjEs',
-        video: '',
+        // A YouTube video is streamed from the internet each time, and its owner can switch
+        // that off. A video file ships with the resource and always plays. Leave youtube empty
+        // to use the file.
+        youtube: '',
+        // The loading video. To use another clip, replace this one file and keep its name:
+        // web/loading/loading.webm. A .webm in VP9, with no sound, that loops cleanly.
+        // The file is not in the public repository. Put your own in the folder on your server.
+        video: 'loading.webm',
         images: [],
         imageSeconds: 8,
         // How dark the layer over the background is, 0 to 1. Higher is easier to read on.
@@ -56,9 +59,18 @@ window.DPS_LOADING = {
     links: [],
 
     // ---------- Music ----------
-    // Sound files in this folder (add each one to fxmanifest.lua too). Leave empty for no music.
-    // Only use music you have the right to use.
-    //   { file: 'song.mp3', title: 'Artist - Song' }
-    music: [],
+    // Sound files in this folder. Any .ogg or .mp3 here is picked up. Leave the list empty
+    // for no music. Only use music you have the right to use, and credit it in the README.
+    //   { file: 'song.ogg', title: 'Artist - Song' }
+    // The title is shown on the loading screen as the song now playing. The fuller credit,
+    // with links and licences, goes in the README. No other credit lines go on the screen.
+    // The files are not in the public repository. A file that is listed but missing is
+    // skipped, so the screen still works without them.
+    music: [
+        { file: 'athena.ogg', title: 'White Bat Audio - Athena' },
+        { file: 'iridium.ogg', title: 'White Bat Audio - Iridium' },
+        { file: 'white-tiger.ogg', title: 'White Bat Audio - White Tiger' },
+        { file: 'aggressive-computer-gaming.ogg', title: 'Alex Productions - Aggressive Computer Gaming' },
+    ],
     musicVolume: 0.2,
 };

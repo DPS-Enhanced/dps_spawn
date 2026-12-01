@@ -1,14 +1,35 @@
-/* DPS loading screen. Colours match dps_lib's theme. A loading screen runs before any resource
-   has started, so it cannot ask dps_lib for them: if you change the theme, change these too. */
+/* dps_spawn: the loading screen.
+
+   Drawn in version 2 of the DPS look, the same as the HUD and the spawn screen: short labels in
+   the narrow slanted label face, big words in Unbounded, blocks on haze with an orange edge and
+   soft corners. The progress bar is a block whose fill is the progress, with the step written
+   inside it.
+
+   The fonts ship in web/fonts. Nothing in the look is loaded from the internet. A loading
+   screen runs before any resource has started, so it cannot ask dps_lib for its colours: if the
+   look changes, change these too. Sizes are in units of one 1080th of the screen's height. */
+
+@font-face { font-family: 'Barlow Condensed'; src: url('../fonts/BarlowCondensed-SemiBoldItalic.woff2') format('woff2'); font-weight: 600; font-style: italic; }
+@font-face { font-family: 'Barlow Condensed'; src: url('../fonts/BarlowCondensed-BoldItalic.woff2') format('woff2'); font-weight: 700; font-style: italic; }
+@font-face { font-family: 'Unbounded'; src: url('../fonts/Unbounded-Variable.woff2') format('woff2'); font-weight: 200 900; }
+@font-face { font-family: 'Roboto'; src: url('../fonts/Roboto-Medium.ttf') format('truetype'); font-weight: 500; }
+@font-face { font-family: 'Roboto'; src: url('../fonts/Roboto-Bold.ttf') format('truetype'); font-weight: 700; }
+
 :root {
+    --u: calc(100vh / 1080);
     --dps-navy: #0e1a2b;
-    --dps-navy2: #152539;
-    --dps-navy3: #1b2e45;
-    --dps-line: #2b4057;
     --dps-cream: #f2ead9;
-    --dps-dim: #a8b8c9;
-    --dps-accent: #ff7a45;
-    --dps-accent2: #ffb088;
+    --dps-dim: rgba(242, 234, 217, 0.72);
+    --dps-accent: #ff8a3d;
+    --dps-accent2: #ffc24a;
+    --haze: rgba(8, 16, 28, 0.62);
+    --fill: linear-gradient(90deg, var(--dps-accent2) 0%, var(--dps-accent) 100%);
+    --label: 'Barlow Condensed', 'Roboto', Arial, sans-serif;
+    --voice: 'Unbounded', 'Roboto', Arial, sans-serif;
+    --block-r: calc(var(--u) * 11);
+    --edge: inset 0 calc(var(--u) * -2) 0 0 var(--dps-accent);
+    --side: calc(var(--u) * 44);
+    /* How dark the layer over the background is. loading.js sets it from config.js. */
     --dim: 0.45;
 }
 
@@ -19,7 +40,8 @@ html, body {
     overflow: hidden;
     background: var(--dps-navy);
     color: var(--dps-cream);
-    font-family: 'Roboto Condensed', 'Segoe UI', Arial, sans-serif;
+    font-family: 'Roboto', Arial, sans-serif;
+    font-weight: 500;
     user-select: none;
 }
 
@@ -29,21 +51,22 @@ html, body {
 
 #backdrop, #slides, #video, #youtube, #dim { position: fixed; inset: 0; }
 
+/* The DPS backdrop: dusk over the water. Shown when no picture or video is set, or cannot play. */
 #backdrop {
     background:
-        radial-gradient(120% 90% at 85% 10%, #1b2e45 0%, rgba(27, 46, 69, 0) 60%),
-        linear-gradient(160deg, #0a111f 0%, #0f1a2e 55%, #0e1a2b 100%);
+        radial-gradient(90% 70% at 78% 62%, rgba(255, 138, 61, 0.42) 0%, rgba(255, 92, 138, 0.16) 38%, rgba(14, 26, 43, 0) 70%),
+        linear-gradient(180deg, #16263b 0%, #24354d 46%, #3a3f55 60%, #101c2d 61%, #0a1320 100%);
     overflow: hidden;
 }
 
-/* The DPS speed lines, drifting slowly. */
+/* Thin lines of light, drifting slowly. */
 .streaks {
     position: absolute;
     inset: -20%;
     background-image: repeating-linear-gradient(-18deg,
-        rgba(255, 122, 69, 0) 0 60px,
-        rgba(255, 122, 69, 0.07) 60px 63px,
-        rgba(255, 122, 69, 0) 63px 150px);
+        rgba(255, 194, 74, 0) 0 60px,
+        rgba(255, 194, 74, 0.06) 60px 62px,
+        rgba(255, 194, 74, 0) 62px 150px);
     animation: drift 40s linear infinite;
 }
 
@@ -74,7 +97,7 @@ html, body {
 }
 
 #dim {
-    background: linear-gradient(180deg, rgba(14, 26, 43, calc(var(--dim) + 0.15)) 0%, rgba(14, 26, 43, var(--dim)) 45%, rgba(14, 26, 43, calc(var(--dim) + 0.35)) 100%);
+    background: linear-gradient(180deg, rgba(8, 16, 28, calc(var(--dim) + 0.15)) 0%, rgba(8, 16, 28, var(--dim)) 45%, rgba(8, 16, 28, calc(var(--dim) + 0.35)) 100%);
 }
 
 /* ---------- Centre ---------- */
@@ -85,108 +108,153 @@ main {
     top: 44%;
     transform: translate(-50%, -50%);
     text-align: center;
-    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.7);
+    text-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 16) rgba(0, 0, 0, 0.7);
 }
 
-#logo { width: 24vw; min-width: 300px; filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.55)); }
+#logo { width: calc(var(--u) * 460); filter: drop-shadow(0 calc(var(--u) * 6) calc(var(--u) * 24) rgba(0, 0, 0, 0.55)); }
 
-#hello { margin-top: 2.4vh; font-size: 1.7vw; font-weight: 700; letter-spacing: 0.02em; }
-#player { color: var(--dps-accent); }
-#greeting { margin-top: 0.6vh; font-size: 1.1vw; color: var(--dps-dim); }
+#hello {
+    margin-top: calc(var(--u) * 26);
+    font: italic 700 calc(var(--u) * 44) var(--label);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+#player { color: var(--dps-accent2); }
 
-/* ---------- Panels ---------- */
+#greeting {
+    margin-top: calc(var(--u) * 6);
+    font: italic 600 calc(var(--u) * 24) var(--label);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--dps-dim);
+}
+
+/* ---------- Panels: news, server information, staff ---------- */
 
 .panel {
-    background: rgba(21, 37, 57, 0.86);
-    border: 1px solid var(--dps-line);
-    border-left: 4px solid var(--dps-accent);
-    border-radius: 6px;
-    padding: 1.4vh 1vw;
+    background: var(--haze);
+    box-shadow: var(--edge);
+    border-radius: var(--block-r);
+    padding: calc(var(--u) * 14) calc(var(--u) * 18) calc(var(--u) * 16);
 }
 
 .panel header {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 1vw;
-    padding-bottom: 0.8vh;
-    margin-bottom: 0.9vh;
-    border-bottom: 1px solid var(--dps-line);
+    gap: calc(var(--u) * 16);
+    margin-bottom: calc(var(--u) * 10);
 }
 
-.panel h3 { font-size: 0.95vw; letter-spacing: 0.14em; text-transform: uppercase; }
-.panel time { font-size: 0.7vw; color: var(--dps-dim); }
-.panel .lines p { font-size: 0.85vw; line-height: 1.5; color: var(--dps-cream); margin-bottom: 0.7vh; }
+.panel h3 { font: italic 700 calc(var(--u) * 21) var(--label); letter-spacing: 0.05em; text-transform: uppercase; }
+.panel time { font: italic 600 calc(var(--u) * 15) var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--dps-dim); }
+.panel .lines p { font-size: calc(var(--u) * 15); line-height: 1.5; color: var(--dps-cream); margin-bottom: calc(var(--u) * 8); }
+.panel .lines p:last-child { margin-bottom: 0; }
 
-#panels { position: fixed; left: 2vw; top: 4vh; width: 22vw; min-width: 300px; display: flex; flex-direction: column; gap: 1.4vh; }
+#panels { position: fixed; left: var(--side); top: calc(var(--u) * 44); width: calc(var(--u) * 420); display: flex; flex-direction: column; gap: calc(var(--u) * 12); }
 
-#staff { position: fixed; right: 2vw; top: 4vh; width: 15vw; min-width: 220px; }
-#staff ul { list-style: none; display: flex; flex-direction: column; gap: 0.8vh; }
-#staff li { display: flex; justify-content: space-between; align-items: center; font-size: 0.9vw; }
+#staff { position: fixed; right: var(--side); top: calc(var(--u) * 44); width: calc(var(--u) * 300); }
+#staff ul { list-style: none; display: flex; flex-direction: column; gap: calc(var(--u) * 8); }
+#staff li { display: flex; justify-content: space-between; align-items: center; font-size: calc(var(--u) * 16); }
 #staff .role {
-    font-size: 0.66vw;
-    font-weight: 700;
-    letter-spacing: 0.1em;
+    font: italic 700 calc(var(--u) * 14) var(--label);
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--dps-navy);
-    background: var(--dps-accent2);
-    border-radius: 3px;
-    padding: 0.2vh 0.5vw;
+    background: var(--fill);
+    border-radius: calc(var(--u) * 5);
+    padding: calc(var(--u) * 2) calc(var(--u) * 10);
 }
 
-/* ---------- Links ---------- */
+/* ---------- Links: blocks, joined in a row ---------- */
 
-#links { position: fixed; right: 2vw; bottom: 12vh; display: flex; gap: 0.6vw; }
+#links { position: fixed; right: var(--side); bottom: calc(var(--u) * 132); display: flex; gap: calc(var(--u) * 2); }
 #links button {
-    font: inherit;
-    font-size: 0.8vw;
-    font-weight: 700;
-    letter-spacing: 0.1em;
+    font: italic 700 calc(var(--u) * 17) var(--label);
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--dps-cream);
-    background: rgba(21, 37, 57, 0.86);
-    border: 1px solid var(--dps-line);
-    border-radius: 4px;
-    padding: 0.8vh 1vw;
+    background: var(--haze);
+    box-shadow: var(--edge);
+    border: 0;
+    height: calc(var(--u) * 36);
+    padding: 0 calc(var(--u) * 18);
     cursor: pointer;
+    transition: background 0.18s linear, color 0.18s linear;
 }
-#links button:hover { border-color: var(--dps-accent); color: var(--dps-accent2); }
+#links button:first-child { border-top-left-radius: var(--block-r); border-bottom-left-radius: var(--block-r); }
+#links button:last-child { border-top-right-radius: var(--block-r); border-bottom-right-radius: var(--block-r); }
+/* The one under the pointer is lit. */
+#links button:hover { background: var(--dps-cream); color: var(--dps-navy); }
 
-/* ---------- Bottom ---------- */
+/* ---------- Bottom: the progress block ---------- */
 
-footer { position: fixed; left: 2vw; right: 2vw; bottom: 3.5vh; }
+footer { position: fixed; left: var(--side); right: var(--side); bottom: calc(var(--u) * 40); }
 
+/* A block whose fill is the progress, with the step written inside it. The same thing as a
+   status on the HUD: the fill is the level, and the thin edge stays. */
+#bar {
+    position: relative;
+    height: calc(var(--u) * 38);
+    border-radius: var(--block-r);
+    background: var(--haze);
+    box-shadow: var(--edge);
+    overflow: hidden;
+}
+
+#fill {
+    height: 100%;
+    width: 0;
+    background: var(--fill);
+    opacity: 0.92;
+    transition: width 0.5s ease;
+}
+
+/* The step sits on the block. It comes before the bar in the page, so it is lifted over it. */
 #step {
-    font-size: 0.85vw;
-    letter-spacing: 0.3em;
+    position: absolute;
+    left: calc(var(--u) * 16);
+    top: 0;
+    height: calc(var(--u) * 38);
+    line-height: calc(var(--u) * 38);
+    z-index: 1;
+    font: italic 700 calc(var(--u) * 19) var(--label);
+    line-height: calc(var(--u) * 38);
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--dps-accent2);
-    margin-bottom: 1vh;
+    /* Navy with a light halo, so it reads on the fill and on the dark part ahead of it. */
+    color: var(--dps-navy);
+    text-shadow: 0 0 calc(var(--u) * 5) rgba(242, 234, 217, 0.9), 0 0 calc(var(--u) * 2) rgba(242, 234, 217, 0.9);
     transition: opacity 0.6s;
 }
 #step.out { opacity: 0; }
 
-#bar { height: 6px; border-radius: 3px; background: rgba(43, 64, 87, 0.9); overflow: hidden; }
-#fill {
-    height: 100%;
-    width: 0;
-    border-radius: 3px;
-    background: linear-gradient(90deg, var(--dps-accent), var(--dps-accent2));
-    transition: width 0.5s ease;
+#music {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: calc(var(--u) * 12);
+    font: italic 600 calc(var(--u) * 16) var(--label);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--dps-dim);
 }
 
-#music { display: flex; justify-content: space-between; margin-top: 1.1vh; font-size: 0.75vw; color: var(--dps-dim); }
-
+/* A key: a small square of the fill colour. */
 kbd {
-    display: inline-block;
-    margin: 0 0.2vw 0 0.6vw;
-    padding: 0.1vh 0.4vw;
-    border: 1px solid var(--dps-line);
-    border-radius: 3px;
-    background: var(--dps-navy3);
-    color: var(--dps-cream);
-    font-family: inherit;
-    font-size: 0.7vw;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: calc(var(--u) * 24);
+    height: calc(var(--u) * 24);
+    margin: 0 calc(var(--u) * 5) 0 calc(var(--u) * 14);
+    padding: 0 calc(var(--u) * 6);
+    border-radius: calc(var(--u) * 5);
+    background: var(--fill);
+    color: var(--dps-navy);
+    font: 700 calc(var(--u) * 13) 'Roboto', Arial, sans-serif;
+    letter-spacing: 0;
 }
+kbd + kbd { margin-left: calc(var(--u) * 2); }
 
 @keyframes drift { from { transform: translateX(0); } to { transform: translateX(150px); } }

@@ -5,6 +5,15 @@ server.cfg
 .env
 CLAUDE.local.md
 
+# The loading screen's video, pictures and music are one server's own. They may belong to
+# someone else and be free to use but not ours to republish, so they are never committed.
+web/loading/*.webm
+web/loading/*.mp4
+web/loading/*.mp3
+web/loading/*.ogg
+web/loading/*.jpg
+web/loading/*.png
+
 # Editor and OS files
 .vscode/
 .idea/

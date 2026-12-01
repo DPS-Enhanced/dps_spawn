@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>dps_welcome</title>
+    <title>dps_spawn</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -16,7 +16,7 @@
     <!-- The spawn picker. -->
     <main id="picker" hidden>
         <header>
-            <div class="lines" aria-hidden="true"><span></span><span></span><span></span></div>
+            <span class="mark" aria-hidden="true"></span>
             <div>
                 <p class="eyebrow" id="server-name"></p>
                 <h2>Choose where to start</h2>
@@ -26,8 +26,8 @@
         <ul id="cards"></ul>
 
         <footer>
-            <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> look around</span>
-            <span><kbd>Enter</kbd> start here</span>
+            <div class="hint"><kbd>&uarr;</kbd><kbd>&darr;</kbd><span>Look around</span></div>
+            <div class="hint"><kbd>Enter</kbd><span>Start here</span></div>
         </footer>
     </main>
 
