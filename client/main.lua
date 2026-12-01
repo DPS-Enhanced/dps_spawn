@@ -1,4 +1,4 @@
--- dps_welcome, client side.
+-- dps_spawn, client side.
 --
 -- qbx_core fires 'qb-spawn:client:setupSpawns' once a character is loaded. From there this file
 -- builds the list of spawn points, opens the DPS screen, flies the camera to whichever point the

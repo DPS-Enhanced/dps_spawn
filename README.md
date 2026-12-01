@@ -1,6 +1,10 @@
-# dps_welcome
+# dps_spawn
 
 The first screen a player sees after picking a character: where do you want to start?
+
+**This resource was called `dps_welcome` until v0.4.0.** It is our port of `qbx_spawn`, and DPS
+ports keep the original's name with the `dps_` prefix. If you are updating: rename the folder
+to `dps_spawn` and change `ensure dps_welcome` to `ensure dps_spawn` in `server.cfg`.
 
 For Qbox servers on FiveM for GTAV Enhanced.
 
@@ -78,14 +82,14 @@ YouTube video is streamed from the internet each time and its owner can switch t
 
 1. Put this folder in `resources/[dps]/`.
 2. Do not run `qbx_spawn` as well. This resource answers to its name, so `qbx_core` needs no change.
-3. `ensure dps_welcome` in `server.cfg`.
+3. `ensure dps_spawn` in `server.cfg`.
 
 Needs `ox_lib`, `oxmysql`, `qbx_core` and `dps_lib`.
 
 When the server starts, look for this line in the console:
 
 ```
-[dps_welcome] v0.2.0 ready, answering as qbx_spawn (started)
+[dps_spawn] v0.4.0 ready, answering as qbx_spawn (started)
 ```
 
 If it is red instead, `qbx_core` cannot find the spawn screen. Check that `qbx_spawn` is not also

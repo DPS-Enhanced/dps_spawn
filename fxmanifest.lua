@@ -3,11 +3,11 @@ game 'gta5'
 lua54 'yes'
 use_experimental_fxv2_oal 'yes'
 
-name 'dps_welcome'
+name 'dps_spawn'
 author 'DPS Enhanced. A port of qbx_spawn by the Qbox Project.'
-description 'Spawn selection for Qbox: a DPS screen with a camera over each spawn point, job spawns and a first-time welcome. A port of qbx_spawn.'
-version '0.3.0'
-repository 'https://github.com/DPS-Enhanced/dps-enhanced'
+description 'Spawn selection for Qbox: a DPS screen with a camera over each spawn point, job spawns and a first-time welcome. A port of qbx_spawn. Called dps_welcome until v0.4.0.'
+version '0.4.0'
+repository 'https://github.com/DPS-Enhanced/dps_spawn'
 license 'GPL-3.0-or-later'
 
 -- This resource takes the place of qbx_spawn. qbx_core looks for a running resource with that

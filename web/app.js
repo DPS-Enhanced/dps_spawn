@@ -1,7 +1,7 @@
-// dps_welcome screen. The game sends 'welcome', 'open' and 'close'; this page sends back 'look'
+// dps_spawn screen. The game sends 'welcome', 'open' and 'close'; this page sends back 'look'
 // (which card you are on) and 'spawn' (which one you picked).
 
-const resource = typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'dps_welcome';
+const resource = typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'dps_spawn';
 
 const TAGS = { continue: 'Continue', job: 'Job', public: 'Public', home: 'Home' };
 

@@ -1,4 +1,4 @@
--- dps_welcome, server side. The two lookups below are qbx_spawn's, unchanged in what they return.
+-- dps_spawn, server side. The two lookups below are qbx_spawn's, unchanged in what they return.
 
 lib.callback.register('qbx_spawn:server:getLastLocation', function(source)
     local player = exports.qbx_core:GetPlayer(source)
@@ -45,8 +45,8 @@ CreateThread(function()
     local version = GetResourceMetadata(GetCurrentResourceName(), 'version', 0)
 
     if state:find('start') then
-        print(('^2[dps_welcome]^7 v%s ready, answering as qbx_spawn (%s)'):format(version, state))
+        print(('^2[dps_spawn]^7 v%s ready, answering as qbx_spawn (%s)'):format(version, state))
     else
-        print(('^1[dps_welcome]^7 v%s started, but qbx_spawn reports "%s". qbx_core will not open the spawn screen.'):format(version, state))
+        print(('^1[dps_spawn]^7 v%s started, but qbx_spawn reports "%s". qbx_core will not open the spawn screen.'):format(version, state))
     end
 end)
