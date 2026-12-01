@@ -1,5 +1,19 @@
 {
     "last_location": "Continue",
     "last_location_detail": "Where you left off",
-    "home_detail": "Your property"
+    "home_detail": "Your property",
+    "char_new_title": "New character",
+    "char_first_name": "First name",
+    "char_last_name": "Last name",
+    "char_nationality": "Nationality",
+    "char_gender": "Gender",
+    "char_male": "Male",
+    "char_female": "Female",
+    "char_birth_date": "Date of birth",
+    "char_name_refused": "That name is not allowed. Try another.",
+    "char_create_failed": "The character could not be created.",
+    "char_delete_title": "Delete character",
+    "char_delete_sure": "Delete %s for good? This cannot be undone.",
+    "char_deleted": "Character deleted.",
+    "char_delete_failed": "The character could not be deleted."
 }

@@ -82,7 +82,7 @@ html, body {
 
 /* ---------- The spawn picker ---------- */
 
-#picker {
+#picker, #chars {
     position: absolute;
     top: 0;
     left: 0;
@@ -128,7 +128,7 @@ h2 {
 
 /* The cards are one joined column of blocks. Rounded only at the top of the first and the
    bottom of the last. */
-#cards {
+#cards, #char-cards {
     list-style: none;
     flex: 1;
     overflow-y: auto;
@@ -199,6 +199,64 @@ h2 {
 /* "Continue" is the default, so it is the tallest. */
 .card.kind-continue { min-height: calc(var(--u) * 84); }
 .card.kind-continue .label { font-size: calc(var(--u) * 28); }
+
+/* ---------- The character screen ----------
+   The same panel and the same cards as the spawn picker. A character's card carries a small
+   photo, the name, one quiet line, and the job as a short tag. Nothing else: the character
+   itself is standing on screen beside the list. */
+
+#char-cards .card { min-height: calc(var(--u) * 78); }
+
+/* Less is more: a card at rest is a photo and a name. The quiet line and the job tag show
+   only on the card that is pulled out. */
+#char-cards .card:not(.selected) .detail,
+#char-cards .card:not(.selected) .tag { display: none; }
+
+#char-cards .card.selected { min-height: calc(var(--u) * 96); }
+
+.card .photo {
+    flex: none;
+    width: calc(var(--u) * 62);
+    height: calc(var(--u) * 62);
+    border-radius: calc(var(--u) * 8);
+    background: rgba(242, 234, 217, 0.12) center / cover no-repeat;
+    overflow: hidden;
+}
+
+.card.selected .photo { background-color: rgba(14, 26, 43, 0.14); }
+
+/* No photo yet: a plain head and shoulders, so the card keeps its shape. */
+.card .photo.none {
+    background-image:
+        radial-gradient(circle at 50% 38%, rgba(242, 234, 217, 0.5) 0 20%, transparent 21%),
+        radial-gradient(ellipse at 50% 108%, rgba(242, 234, 217, 0.5) 0 46%, transparent 47%);
+}
+
+.card.selected .photo.none {
+    background-image:
+        radial-gradient(circle at 50% 38%, rgba(14, 26, 43, 0.55) 0 20%, transparent 21%),
+        radial-gradient(ellipse at 50% 108%, rgba(14, 26, 43, 0.55) 0 46%, transparent 47%);
+}
+
+#char-cards .card .who { flex: 1; min-width: 0; }
+#char-cards .card .label { font-size: calc(var(--u) * 26); }
+
+/* The job, short, at the far end of the card. It is as wide as its word. */
+#char-cards .card .tag { width: auto; padding: calc(var(--u) * 3) calc(var(--u) * 10); }
+
+/* An empty slot: a quiet card with a plus where the photo would be. */
+.card.kind-new .photo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 300 calc(var(--u) * 40) 'Roboto', Arial, sans-serif;
+    color: var(--dps-dim);
+    background-image: none;
+}
+
+.card.kind-new.selected .photo { color: var(--dps-navy); }
+.card.kind-new .label { color: var(--dps-dim); }
+.card.kind-new.selected .label { color: var(--dps-navy); }
 
 /* The key hints: a square key of the fill colour joined to its label, as on the HUD. */
 footer {

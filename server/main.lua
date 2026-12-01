@@ -49,4 +49,14 @@ CreateThread(function()
     else
         print(('^1[dps_spawn]^7 v%s started, but qbx_spawn reports "%s". qbx_core will not open the spawn screen.'):format(version, state))
     end
+
+    -- The character screen draws only when qbx_core is told something else draws the characters.
+    local ok, core = pcall(require, '@qbx_core.config.client')
+    if not ok or not core or not core.characters then
+        print('^3[dps_spawn]^7 could not read qbx_core/config/client.lua, so the character screen is off and qbx_core draws its own menu.')
+    elseif core.characters.useExternalCharacters then
+        print('^2[dps_spawn]^7 character screen: on (qbx_core useExternalCharacters = true)')
+    else
+        print('^3[dps_spawn]^7 character screen: off. qbx_core draws its own menu. Set characters.useExternalCharacters = true in qbx_core/config/client.lua to turn it on.')
+    end
 end)

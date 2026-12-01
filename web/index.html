@@ -31,6 +31,25 @@
         </footer>
     </main>
 
+    <!-- The character screen: the twin of the spawn picker. One card for each character. -->
+    <main id="chars" hidden>
+        <header>
+            <span class="mark" aria-hidden="true"></span>
+            <div>
+                <p class="eyebrow" id="chars-server-name"></p>
+                <h2>Choose your character</h2>
+            </div>
+        </header>
+
+        <ul id="char-cards"></ul>
+
+        <footer>
+            <div class="hint"><kbd>&uarr;</kbd><kbd>&darr;</kbd><span>Look</span></div>
+            <div class="hint"><kbd>Enter</kbd><span id="chars-go">Play</span></div>
+            <div class="hint" id="chars-delete-hint"><kbd>Del</kbd><span>Delete</span></div>
+        </footer>
+    </main>
+
     <script src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,384 @@
+-- dps_spawn, the character screen.
+--
+-- qbx_core has its own character menu, drawn with a general menu box. This file takes its place
+-- with a DPS screen: the twin of the spawn picker. qbx_core keeps doing the work behind it. Its
+-- server side lists, loads, creates and deletes characters, and this file only asks it to.
+--
+-- It runs only when qbx_core is told that something else draws the characters:
+--   qbx_core/config/client.lua  ->  characters.useExternalCharacters = true
+-- With that setting false, qbx_core draws its own menu and this file does nothing. The two can
+-- never run together.
+--
+-- The steps and their order are qbx_core's (client/character.lua), because the rest of the
+-- server waits on the same events.
+
+local config = require 'config.client'
+
+local ok, core = pcall(require, '@qbx_core.config.client')
+if not ok or not core or not core.characters or not core.characters.useExternalCharacters then return end
+
+local settings = core.characters
+local okShared, shared = pcall(require, '@qbx_core.config.shared')
+local defaultSpawn = okShared and shared and shared.defaultSpawn or vec4(-540.58, -212.02, 37.65, 208.88)
+
+local MONTHS <const> = { 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec' }
+local MODELS <const> = { `mp_m_freemode_01`, `mp_f_freemode_01` }
+
+local slots = {}      -- one for each card: { citizenid = ... } or { empty = true }
+local active = false  -- the character screen is the thing on screen
+local busy = false    -- a choice is being carried out
+local previewCam
+local place           -- where the character stands, and where the camera is
+local looking = 0     -- counts previews, so an old one cannot land on top of a newer one
+
+NetworkStartSoloTutorialSession()
+
+---"1990-04-12" becomes "Born 12 Apr 1990". Anything else is left out.
+---@param date any
+---@return string?
+local function born(date)
+    local year, month, day = tostring(date):match('^(%d%d%d%d)-(%d%d)-(%d%d)')
+    if not year then return nil end
+    return ('Born %d %s %s'):format(tonumber(day), MONTHS[tonumber(month)] or month, year)
+end
+
+local function setupPreviewCam()
+    DoScreenFadeIn(1000)
+    SetTimecycleModifier('hud_def_blur')
+    SetTimecycleModifierStrength(1.0)
+    FreezeEntityPosition(PlayerPedId(), false)
+    previewCam = CreateCamWithParams('DEFAULT_SCRIPTED_CAMERA', place.camCoords.x, place.camCoords.y, place.camCoords.z, -6.0, 0.0, place.camCoords.w, 40.0, false, 0)
+    SetCamActive(previewCam, true)
+    SetCamUseShallowDofMode(previewCam, true)
+    SetCamNearDof(previewCam, 0.4)
+    SetCamFarDof(previewCam, 1.8)
+    SetCamDofStrength(previewCam, 0.7)
+    RenderScriptCams(true, false, 1, true, true)
+    CreateThread(function()
+        while previewCam and DoesCamExist(previewCam) do
+            SetUseHiDof()
+            Wait(0)
+        end
+    end)
+end
+
+local function destroyPreviewCam()
+    if not previewCam then return end
+
+    SetTimecycleModifier('default')
+    SetCamActive(previewCam, false)
+    DestroyCam(previewCam, true)
+    RenderScriptCams(false, false, 1, true, true)
+    FreezeEntityPosition(PlayerPedId(), false)
+    DisplayRadar(true)
+    previewCam = nil
+end
+
+---A plain body, for an empty slot and for the new character form.
+local function plainPed()
+    local model = MODELS[math.random(1, #MODELS)]
+    lib.requestModel(model, core.loadingModelsTimeout or 30000)
+    SetPlayerModel(PlayerId(), model)
+    SetPedDefaultComponentVariation(PlayerPedId())
+    SetModelAsNoLongerNeeded(model)
+end
+
+---Shows a character as they were last dressed.
+---@param citizenId? string
+local function previewPed(citizenId)
+    looking = looking + 1
+    local mine = looking
+
+    if not citizenId then plainPed() return end
+
+    local clothing, model = lib.callback.await('qbx_core:server:getPreviewPedData', false, citizenId)
+    if mine ~= looking then return end -- the player has moved on to another card
+
+    if model and clothing then
+        lib.requestModel(model, core.loadingModelsTimeout or 30000)
+        SetPlayerModel(PlayerId(), model)
+        pcall(function() exports['illenium-appearance']:setPedAppearance(PlayerPedId(), json.decode(clothing)) end)
+        SetModelAsNoLongerNeeded(model)
+    else
+        plainPed()
+    end
+end
+
+local function hideList()
+    SetNuiFocus(false, false)
+    SendNUIMessage({ action = 'charsClose' })
+end
+
+---Asks the server for the characters and puts the list on screen. A card at rest is a name.
+---The card that is pulled out adds the rank, the date of birth and the job, and no more.
+local function showList()
+    local characters, amount = lib.callback.await('qbx_core:server:getCharacters')
+    characters = characters or {}
+
+    slots = {}
+    local cards = {}
+
+    for i = 1, math.max(amount or 0, #characters) do
+        local character = characters[i]
+
+        if character then
+            local info, job = character.charinfo, character.job
+            local parts = {}
+            if job and job.name ~= 'unemployed' and job.grade and job.grade.name then parts[#parts + 1] = job.grade.name end
+            parts[#parts + 1] = born(info.birthdate)
+
+            slots[i] = { citizenid = character.citizenid, name = ('%s %s'):format(info.firstname, info.lastname) }
+            cards[i] = { name = slots[i].name, job = job and job.label, line = table.concat(parts, ' · ') }
+        else
+            slots[i] = { empty = true }
+            cards[i] = { empty = true }
+        end
+    end
+
+    previewPed(slots[1] and slots[1].citizenid)
+
+    busy = false
+    SendNUIMessage({ action = 'chars', serverName = config.serverName, characters = cards, canDelete = settings.enableDeleteButton and true or false })
+    SetNuiFocus(true, true)
+end
+
+---Opens the character screen: a quiet room, the character standing in it, the list beside.
+local function enter()
+    if active then return end
+    active = true
+    busy = true
+
+    place = settings.locations[math.random(1, #settings.locations)]
+    SetFollowPedCamViewMode(2)
+    DisplayRadar(false)
+
+    DoScreenFadeOut(500)
+    while not IsScreenFadedOut() do Wait(0) end
+
+    FreezeEntityPosition(PlayerPedId(), true)
+    Wait(1000)
+    SetEntityCoords(PlayerPedId(), place.pedCoords.x, place.pedCoords.y, place.pedCoords.z, false, false, false, false)
+    SetEntityHeading(PlayerPedId(), place.pedCoords.w)
+
+    NetworkStartSoloTutorialSession()
+    while not NetworkIsInTutorialSession() do Wait(0) end
+
+    Wait(1500)
+    ShutdownLoadingScreen()
+    ShutdownLoadingScreenNui()
+
+    showList()
+    SetEntityCoords(PlayerPedId(), place.pedCoords.x, place.pedCoords.y, place.pedCoords.z, false, false, false, false)
+    SetEntityHeading(PlayerPedId(), place.pedCoords.w)
+    setupPreviewCam()
+end
+
+---Loads the character and hands over to the spawn picker in client/main.lua.
+---@param slot table
+local function play(slot)
+    busy = true
+    DoScreenFadeOut(250)
+    while not IsScreenFadedOut() do Wait(0) end
+
+    hideList()
+    lib.callback.await('qbx_core:server:loadCharacter', false, slot.citizenid)
+    destroyPreviewCam()
+
+    active = false
+    busy = false
+    TriggerEvent('qb-spawn:client:setupSpawns', slot.citizenid)
+end
+
+---The form for a new character. Drawn by dps_lib, so it wears the same look.
+---@return string[]?
+local function characterForm()
+    local nationality = { type = 'input', required = true, icon = 'user-shield', label = locale('char_nationality') }
+
+    if settings.limitNationalities then
+        local okList, list = pcall(require, '@qbx_core.data.nationalities')
+        if okList and type(list) == 'table' then
+            local options = {}
+            for i = 1, #list do options[i] = { value = list[i] } end
+            nationality = { type = 'select', required = true, icon = 'user-shield', label = locale('char_nationality'), default = 'American', searchable = true, options = options }
+        end
+    end
+
+    return lib.inputDialog(locale('char_new_title'), {
+        { type = 'input', required = true, icon = 'user-pen', label = locale('char_first_name') },
+        { type = 'input', required = true, icon = 'user-pen', label = locale('char_last_name') },
+        nationality,
+        { type = 'select', required = true, icon = 'circle-user', label = locale('char_gender'), options = { { value = locale('char_male') }, { value = locale('char_female') } } },
+        {
+            type = 'date', required = true, icon = 'calendar-days', label = locale('char_birth_date'),
+            format = settings.dateFormat, returnString = true, min = settings.dateMin, max = settings.dateMax, default = settings.dateMax,
+        },
+    })
+end
+
+---True when a name holds no word from qbx_core's list of words that are not allowed.
+---@param text string
+---@return boolean
+local function clean(text)
+    local banned = settings.profanityWords or {}
+    if banned[text:lower()] then return false end
+
+    local words = { string.strsplit(' ', text) }
+    if #words > 5 then return false end
+
+    for i = 1, #words do
+        if banned[words[i]:lower()] then return false end
+    end
+
+    return true
+end
+
+---"hank JORDAN" becomes "Hank Jordan".
+---@param text string
+---@return string
+local function capitals(text)
+    return (text:gsub("(%w)([%w']*)", function(first, rest) return first:upper() .. rest:lower() end))
+end
+
+---Where a brand new character starts: qbx_core's default spawn, then the clothing screen.
+---The same steps as qbx_core's 'spawnNoApartments'.
+local function startNewCharacter()
+    DoScreenFadeOut(500)
+    Wait(2000)
+    SetEntityCoords(PlayerPedId(), defaultSpawn.x, defaultSpawn.y, defaultSpawn.z, false, false, false, false)
+    SetEntityHeading(PlayerPedId(), defaultSpawn.w)
+    Wait(500)
+    destroyPreviewCam()
+    SetEntityVisible(PlayerPedId(), true, false)
+    Wait(500)
+    DoScreenFadeIn(250)
+    TriggerServerEvent('QBCore:Server:OnPlayerLoaded')
+    TriggerEvent('QBCore:Client:OnPlayerLoaded')
+    TriggerServerEvent('qb-houses:server:SetInsideMeta', 0, false)
+    TriggerServerEvent('qb-apartments:server:SetInsideMeta', 0, 0, false)
+    TriggerEvent('qb-weathersync:client:EnableSync')
+    TriggerEvent('qb-clothes:client:CreateFirstCharacter')
+end
+
+---@param index integer the slot the new character goes in
+local function create(index)
+    busy = true
+    hideList()
+    plainPed()
+
+    local answers
+    while true do
+        answers = characterForm()
+        if not answers then break end
+        if clean(answers[1]) and clean(answers[2]) and clean(answers[3]) then break end
+        lib.notify({ type = 'error', description = locale('char_name_refused'), duration = 10000 })
+    end
+
+    if not answers then showList() return end
+
+    DoScreenFadeOut(150)
+    local newData = lib.callback.await('qbx_core:server:createCharacter', false, {
+        firstname = capitals(answers[1]),
+        lastname = capitals(answers[2]),
+        nationality = capitals(answers[3]),
+        gender = answers[4] == locale('char_male') and 0 or 1,
+        birthdate = answers[5],
+        cid = index,
+    })
+
+    if not newData then
+        DoScreenFadeIn(250)
+        lib.notify({ type = 'error', description = locale('char_create_failed') })
+        showList()
+        return
+    end
+
+    active = false
+    busy = false
+    startNewCharacter()
+end
+
+---Asks first. A deleted character does not come back.
+---@param slot table
+local function delete(slot)
+    busy = true
+    hideList()
+
+    local answer = lib.alertDialog({
+        header = locale('char_delete_title'),
+        content = locale('char_delete_sure', slot.name),
+        centered = true,
+        cancel = true,
+    })
+
+    if answer == 'confirm' then
+        local success = lib.callback.await('qbx_core:server:deleteCharacter', false, slot.citizenid)
+        lib.notify({ type = success and 'success' or 'error', description = locale(success and 'char_deleted' or 'char_delete_failed') })
+    end
+
+    showList()
+end
+
+-- The page counts from 0 and Lua lists start at 1, so add one.
+---@param data table
+---@return table? slot, integer index
+local function slotFrom(data)
+    local index = (tonumber(data and data.index) or 0) + 1
+    return slots[index], index
+end
+
+RegisterNUICallback('charLook', function(data, cb)
+    cb(1)
+    if not active or busy then return end
+    local slot = slotFrom(data)
+    if slot then CreateThread(function() previewPed(slot.citizenid) end) end
+end)
+
+RegisterNUICallback('charPlay', function(data, cb)
+    cb(1)
+    if not active or busy then return end
+    local slot = slotFrom(data)
+    if slot and slot.citizenid then CreateThread(function() play(slot) end) end
+end)
+
+RegisterNUICallback('charNew', function(data, cb)
+    cb(1)
+    if not active or busy then return end
+    local slot, index = slotFrom(data)
+    if slot and slot.empty then CreateThread(function() create(index) end) end
+end)
+
+RegisterNUICallback('charDelete', function(data, cb)
+    cb(1)
+    if not active or busy or not settings.enableDeleteButton then return end
+    local slot = slotFrom(data)
+    if slot and slot.citizenid then CreateThread(function() delete(slot) end) end
+end)
+
+-- The server sends this when a player logs out to the character screen.
+RegisterNetEvent('qbx_core:client:playerLoggedOut', function()
+    if GetInvokingResource() then return end -- only the server may send it
+    enter()
+end)
+
+CreateThread(function()
+    while not NetworkIsSessionStarted() do Wait(0) end
+
+    pcall(function() exports.spawnmanager:setAutoSpawn(false) end)
+    Wait(250)
+    enter()
+
+    -- A player can be hurt while choosing. Keep them safe until they are in the world.
+    while NetworkIsInTutorialSession() do
+        SetEntityInvincible(PlayerPedId(), true)
+        Wait(250)
+    end
+    SetEntityInvincible(PlayerPedId(), false)
+end)
+
+-- If this resource is restarted while the screen is up, do not leave the player stuck in it.
+AddEventHandler('onResourceStop', function(resource)
+    if resource ~= cache.resource or not active then return end
+    hideList()
+    destroyPreviewCam()
+    DoScreenFadeIn(0)
+end)
