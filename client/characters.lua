@@ -44,15 +44,19 @@ end
 
 local function setupPreviewCam()
     DoScreenFadeIn(1000)
-    SetTimecycleModifier('hud_def_blur')
-    SetTimecycleModifierStrength(1.0)
     FreezeEntityPosition(PlayerPedId(), false)
     previewCam = CreateCamWithParams('DEFAULT_SCRIPTED_CAMERA', place.camCoords.x, place.camCoords.y, place.camCoords.z, -6.0, 0.0, place.camCoords.w, 40.0, false, 0)
     SetCamActive(previewCam, true)
+
+    -- The character is what the player is here to look at, so the character is sharp. qbx_core
+    -- blurred the whole scene, because its menu sat on top of it. Ours sits to the side. Only
+    -- the room behind the character is left soft: the sharp range runs from just in front of
+    -- the camera to a little way past where the character stands.
+    local away = #(place.camCoords.xyz - place.pedCoords.xyz)
     SetCamUseShallowDofMode(previewCam, true)
-    SetCamNearDof(previewCam, 0.4)
-    SetCamFarDof(previewCam, 1.8)
-    SetCamDofStrength(previewCam, 0.7)
+    SetCamNearDof(previewCam, 0.3)
+    SetCamFarDof(previewCam, away + 1.5)
+    SetCamDofStrength(previewCam, 0.5)
     RenderScriptCams(true, false, 1, true, true)
     CreateThread(function()
         while previewCam and DoesCamExist(previewCam) do
