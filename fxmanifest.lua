@@ -5,8 +5,8 @@ use_experimental_fxv2_oal 'yes'
 
 name 'dps_spawn'
 author 'DPS Enhanced. A port of qbx_spawn by the Qbox Project.'
-description 'Spawn selection for Qbox: a DPS screen with a camera over each spawn point, job spawns and a first-time welcome. A port of qbx_spawn. Called dps_welcome until v0.4.0.'
-version '0.4.0'
+description 'Character and spawn selection for Qbox: DPS screens for choosing a character and where to start, with a camera over each spawn point, job spawns and a first-time welcome. A port of qbx_spawn. Called dps_welcome until v0.4.0.'
+version '0.5.0'
 repository 'https://github.com/DPS-Enhanced/dps_spawn'
 license 'GPL-3.0-or-later'
 
@@ -22,6 +22,9 @@ shared_script '@ox_lib/init.lua'
 client_scripts {
     '@qbx_core/modules/playerdata.lua',
     'client/main.lua',
+    -- The character screen. It runs only when qbx_core is set to let something else draw the
+    -- characters: characters.useExternalCharacters = true in qbx_core/config/client.lua.
+    'client/characters.lua',
 }
 
 server_scripts {

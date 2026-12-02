@@ -1,6 +1,6 @@
 # dps_spawn
 
-The first screen a player sees after picking a character: where do you want to start?
+The first two screens a player sees: which character, and where do you want to start?
 
 **This resource was called `dps_welcome` until v0.4.0.** It is our port of `qbx_spawn`, and DPS
 ports keep the original's name with the `dps_` prefix. If you are updating: rename the folder
@@ -29,6 +29,10 @@ Loading screen music, on the DPS server. None of these files is in this reposito
 
 ## What it does
 
+- **A character screen** in place of the plain menu box in `qbx_core`. A card for each
+  character: a name at rest, and the rank, date of birth and job on the card you pull out. No
+  money, no account number. The character stands on screen beside the list. `qbx_core` still
+  lists, loads, creates and deletes the characters. See "Turn on the character screen".
 - **A DPS screen** in place of the heist map. A list of cards on the left, the world on the right.
 - **A camera over every spawn point.** Move down the list and the camera glides to the next place,
   so you see where you are going before you go.
@@ -89,11 +93,33 @@ Needs `ox_lib`, `oxmysql`, `qbx_core` and `dps_lib`.
 When the server starts, look for this line in the console:
 
 ```
-[dps_spawn] v0.4.0 ready, answering as qbx_spawn (started)
+[dps_spawn] v0.5.0 ready, answering as qbx_spawn (started)
+[dps_spawn] character screen: on (qbx_core useExternalCharacters = true)
 ```
 
 If it is red instead, `qbx_core` cannot find the spawn screen. Check that `qbx_spawn` is not also
 in your resources folder.
+
+## Turn on the character screen
+
+One setting, in `qbx_core/config/client.lua`:
+
+```lua
+characters = {
+    useExternalCharacters = true,
+```
+
+That tells `qbx_core` not to draw its own menu. This resource then draws the screen and asks
+`qbx_core` to do the work. Set it back to `false` and `qbx_core` draws its own menu again. The
+two never run together.
+
+The other settings in that block still apply: the rooms the character stands in (`locations`),
+whether players can delete a character (`enableDeleteButton`), the date limits and the list of
+nationalities.
+
+Each card carries a photo of the character's face. The game makes it, the same way it makes the
+pictures in its own contact lists, so nothing is stored and nothing is uploaded. If the game
+cannot make one, the card shows a plain head and shoulders.
 
 ## Change it
 
@@ -136,6 +162,15 @@ The screen takes its colours from `dps_lib`. Change the theme there and this scr
 `docs/change-the-look.md` in the pack.
 
 ## How to use it in game
+
+The character screen:
+
+- **Up / Down** (or W / S): look at the next character.
+- **Enter**: play that character. On an empty slot, create one.
+- **Delete**: delete that character. It asks first.
+- **Mouse**: click a card to look, click it again to play.
+
+The spawn screen:
 
 - **Up / Down** (or W / S): look at the next spawn point.
 - **Enter**: start there.

@@ -92,6 +92,146 @@ window.addEventListener('message', ({ data }) => {
     }
 });
 
+// ---------- The character screen ----------
+// The game sends 'chars' with the list. This page sends back 'charLook' (which card you are
+// on), 'charPlay', 'charNew' and 'charDelete'. A character is { name, job, line, photo }.
+// An empty slot is { empty: true }.
+
+const chars = document.getElementById('chars');
+const charCards = document.getElementById('char-cards');
+
+let people = [];
+let person = 0;
+let picked = false;
+let canDelete = false;
+
+// A photo is only ever one the game made, or one packed into the message. Never a web address.
+function safePhoto(photo) {
+    return typeof photo === 'string' && /^(https:\/\/nui-img\/|data:image\/(png|jpeg|webp);base64,)[\w\-/+=.]+$/.test(photo) ? photo : null;
+}
+
+function lookAt(index, tellGame) {
+    if (!people.length || picked) return;
+    person = (index + people.length) % people.length;
+
+    [...charCards.children].forEach((card, i) => card.classList.toggle('selected', i === person));
+    charCards.children[person].scrollIntoView({ block: 'nearest' });
+
+    const empty = !!people[person].empty;
+    document.getElementById('chars-go').textContent = empty ? 'Create' : 'Play';
+    document.getElementById('chars-delete-hint').hidden = empty || !canDelete;
+
+    if (tellGame) send('charLook', { index: person });
+}
+
+function go() {
+    if (!people.length || picked) return;
+    picked = true;
+    send(people[person].empty ? 'charNew' : 'charPlay', { index: person });
+}
+
+function renderPeople() {
+    charCards.replaceChildren();
+
+    people.forEach((one, index) => {
+        const card = document.createElement('li');
+        card.className = one.empty ? 'card kind-new' : 'card';
+
+        const photo = document.createElement('span');
+        photo.className = 'photo';
+        const src = one.empty ? null : safePhoto(one.photo);
+        if (one.empty) photo.textContent = '+';
+        else if (src) photo.style.backgroundImage = `url("${src}")`;
+        else photo.classList.add('none');
+
+        const who = document.createElement('div');
+        who.className = 'who';
+        const label = document.createElement('div');
+        label.className = 'label';
+        label.textContent = one.empty ? 'Empty slot' : one.name;
+        who.append(label);
+
+        if (one.empty || one.line) {
+            const detail = document.createElement('div');
+            detail.className = 'detail';
+            detail.textContent = one.empty ? 'Create a new character' : one.line;
+            who.append(detail);
+        }
+
+        card.append(photo, who);
+
+        if (!one.empty && one.job) {
+            const tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = one.job;
+            card.append(tag);
+        }
+
+        card.addEventListener('click', () => (index === person ? go() : lookAt(index, true)));
+        charCards.append(card);
+    });
+}
+
+window.addEventListener('message', ({ data }) => {
+    if (data.action === 'chars') {
+        people = Array.isArray(data.characters) ? data.characters : [];
+        picked = false;
+        canDelete = !!data.canDelete;
+        document.getElementById('chars-server-name').textContent = data.serverName || '';
+        renderPeople();
+        chars.hidden = false;
+        lookAt(0, false);
+    } else if (data.action === 'charsClose') {
+        chars.hidden = true;
+        people = [];
+    }
+});
+
+window.addEventListener('keydown', (event) => {
+    if (chars.hidden) return;
+
+    if (event.key === 'ArrowUp' || event.key === 'w') lookAt(person - 1, true);
+    else if (event.key === 'ArrowDown' || event.key === 's') lookAt(person + 1, true);
+    else if (event.key === 'Enter') go();
+    else if (event.key === 'Delete' && canDelete && !picked && people[person] && !people[person].empty) send('charDelete', { index: person });
+    else return;
+
+    event.preventDefault();
+});
+
+// In a browser only, never in game: "#show=chars" on the address opens the character screen
+// with made-up people, so a browser with no window can take a picture of it.
+if (typeof GetParentResourceName !== 'function' && window.location.hash === '#show=chars') {
+    document.body.style.background = 'linear-gradient(180deg, #5d7fa8 0%, #c4a68c 58%, #46454b 60%, #2f2f35 100%)';
+    window.postMessage({
+        action: 'chars',
+        serverName: 'Del Perro Sands',
+        canDelete: true,
+        characters: [
+            { name: 'Marcus Vale', job: 'LSPD', line: 'Sergeant · Born 12 Apr 1990' },
+            { name: 'Dana Reyes', job: 'EMS', line: 'Paramedic · Born 3 Sep 1996' },
+            { name: 'Tommy Okafor', job: 'Civilian', line: 'Born 21 Jan 2001' },
+            { empty: true },
+        ],
+    }, '*');
+}
+
+// The same for the spawn picker: "#show=picker". In a browser only, never in game.
+if (typeof GetParentResourceName !== 'function' && window.location.hash === '#show=picker') {
+    document.body.style.background = 'linear-gradient(180deg, #5d7fa8 0%, #c4a68c 58%, #46454b 60%, #2f2f35 100%)';
+    window.postMessage({
+        action: 'open',
+        serverName: 'Del Perro Sands',
+        spawns: [
+            { kind: 'continue', label: 'Continue', detail: 'Where you left off' },
+            { kind: 'job', label: 'Mission Row Police Station', detail: 'Police' },
+            { kind: 'public', label: 'Legion Square', detail: 'City centre' },
+            { kind: 'public', label: 'Paleto Bay', detail: 'North county' },
+            { kind: 'home', label: '12 Grove Street', detail: 'Your property' },
+        ],
+    }, '*');
+}
+
 window.addEventListener('keydown', (event) => {
     if (picker.hidden) return;
 

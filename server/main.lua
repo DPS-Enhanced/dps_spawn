@@ -31,6 +31,15 @@ lib.callback.register('qbx_spawn:server:getProperties', function(source)
     return houseData
 end)
 
+-- The character screen says how many photos it managed to take. A fault on the player's side
+-- shows in no log, so on a test server (setr dps:log 1) this line is how we know. It changes
+-- nothing, and the numbers are checked before they are printed.
+RegisterNetEvent('dps_spawn:photoReport', function(taken, wanted)
+    if GetConvarInt('dps:log', 0) ~= 1 then return end
+    if type(taken) ~= 'number' or type(wanted) ~= 'number' then return end
+    print(('[dps_spawn] character photos for player %d: %d of %d'):format(source, math.floor(taken), math.floor(wanted)))
+end)
+
 -- Loading screen: hand the player's name to the page while they are still connecting, so it can
 -- greet them. From bd_loadingscreen.
 AddEventHandler('playerConnecting', function(_, _, deferrals)
@@ -48,5 +57,15 @@ CreateThread(function()
         print(('^2[dps_spawn]^7 v%s ready, answering as qbx_spawn (%s)'):format(version, state))
     else
         print(('^1[dps_spawn]^7 v%s started, but qbx_spawn reports "%s". qbx_core will not open the spawn screen.'):format(version, state))
+    end
+
+    -- The character screen draws only when qbx_core is told something else draws the characters.
+    local ok, core = pcall(require, '@qbx_core.config.client')
+    if not ok or not core or not core.characters then
+        print('^3[dps_spawn]^7 could not read qbx_core/config/client.lua, so the character screen is off and qbx_core draws its own menu.')
+    elseif core.characters.useExternalCharacters then
+        print('^2[dps_spawn]^7 character screen: on (qbx_core useExternalCharacters = true)')
+    else
+        print('^3[dps_spawn]^7 character screen: off. qbx_core draws its own menu. Set characters.useExternalCharacters = true in qbx_core/config/client.lua to turn it on.')
     end
 end)
