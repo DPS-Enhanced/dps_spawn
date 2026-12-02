@@ -29,7 +29,6 @@ local active = false  -- the character screen is the thing on screen
 local busy = false    -- a choice is being carried out
 local previewCam
 local place           -- where the character stands, and where the camera is
-local looking = 0     -- counts previews, so an old one cannot land on top of a newer one
 
 NetworkStartSoloTutorialSession()
 
@@ -44,7 +43,6 @@ end
 
 local function setupPreviewCam()
     DoScreenFadeIn(1000)
-    FreezeEntityPosition(PlayerPedId(), false)
     previewCam = CreateCamWithParams('DEFAULT_SCRIPTED_CAMERA', place.camCoords.x, place.camCoords.y, place.camCoords.z, -6.0, 0.0, place.camCoords.w, 40.0, false, 0)
     SetCamActive(previewCam, true)
 
@@ -74,6 +72,7 @@ local function destroyPreviewCam()
     DestroyCam(previewCam, true)
     RenderScriptCams(false, false, 1, true, true)
     FreezeEntityPosition(PlayerPedId(), false)
+    SetEntityInvincible(PlayerPedId(), false)
     DisplayRadar(true)
     previewCam = nil
 end
@@ -87,16 +86,29 @@ local function plainPed()
     SetModelAsNoLongerNeeded(model)
 end
 
----Shows a character as they were last dressed.
+---Puts the body on its spot, facing the camera, held still and in view. Changing the model
+---makes a new body, and a new body is not held, can be mid step, and keeps whatever "hidden"
+---the last screen left on it. So this runs after every change.
+local function stand()
+    if not place then return end
+    local ped = PlayerPedId()
+    RequestCollisionAtCoord(place.pedCoords.x, place.pedCoords.y, place.pedCoords.z)
+    SetEntityCoords(ped, place.pedCoords.x, place.pedCoords.y, place.pedCoords.z, false, false, false, false)
+    SetEntityHeading(ped, place.pedCoords.w)
+    ClearPedTasksImmediately(ped)
+    FreezeEntityPosition(ped, true)
+    SetEntityVisible(ped, true, false)
+    SetEntityInvincible(ped, true)
+end
+
+---Changes the body on screen to one character, as they were last dressed. It waits on the
+---server and on the model, so only one of these may run at a time. See previewPed.
 ---@param citizenId? string
-local function previewPed(citizenId)
-    looking = looking + 1
-    local mine = looking
-
-    if not citizenId then plainPed() return end
-
-    local clothing, model = lib.callback.await('qbx_core:server:getPreviewPedData', false, citizenId)
-    if mine ~= looking then return end -- the player has moved on to another card
+local function dress(citizenId)
+    local clothing, model
+    if citizenId then
+        clothing, model = lib.callback.await('qbx_core:server:getPreviewPedData', false, citizenId)
+    end
 
     if model and clothing then
         lib.requestModel(model, core.loadingModelsTimeout or 30000)
@@ -106,6 +118,29 @@ local function previewPed(citizenId)
     else
         plainPed()
     end
+
+    stand()
+end
+
+local wanted       -- the character the player last asked to see: a citizen id, or false for none
+local dressing = false
+
+---Shows a character, for a player moving up and down the list. If they move on while one
+---change is under way, the changes do not pile up: the one under way finishes, then the
+---latest choice is shown.
+---@param citizenId? string
+local function previewPed(citizenId)
+    wanted = citizenId or false
+    if dressing then return end
+    dressing = true
+
+    while wanted ~= nil do
+        local id = wanted
+        wanted = nil
+        dress(id or nil)
+    end
+
+    dressing = false
 end
 
 -- ---------- Photos ----------
@@ -191,7 +226,7 @@ local function showList()
         if id then
             wanted = wanted + 1
             if not photos[id] then
-                previewPed(id)
+                dress(id)
                 Wait(350) -- let the clothes and the face settle before the picture
                 takePhoto(id)
             end
@@ -206,7 +241,7 @@ local function showList()
     -- The server only prints it on a test server.
     TriggerServerEvent('dps_spawn:photoReport', taken, wanted)
 
-    previewPed(slots[1] and slots[1].citizenid)
+    dress(slots[1] and slots[1].citizenid)
 
     busy = false
     SendNUIMessage({ action = 'chars', serverName = config.serverName, characters = cards, canDelete = settings.enableDeleteButton and true or false })
@@ -239,8 +274,6 @@ local function enter()
     ShutdownLoadingScreenNui()
 
     showList()
-    SetEntityCoords(PlayerPedId(), place.pedCoords.x, place.pedCoords.y, place.pedCoords.z, false, false, false, false)
-    SetEntityHeading(PlayerPedId(), place.pedCoords.w)
     setupPreviewCam()
 end
 
@@ -335,7 +368,7 @@ end
 local function create(index)
     busy = true
     hideList()
-    plainPed()
+    dress(nil)
 
     local answers
     while true do

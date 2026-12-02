@@ -216,6 +216,22 @@ if (typeof GetParentResourceName !== 'function' && window.location.hash === '#sh
     }, '*');
 }
 
+// The same for the spawn picker: "#show=picker". In a browser only, never in game.
+if (typeof GetParentResourceName !== 'function' && window.location.hash === '#show=picker') {
+    document.body.style.background = 'linear-gradient(180deg, #5d7fa8 0%, #c4a68c 58%, #46454b 60%, #2f2f35 100%)';
+    window.postMessage({
+        action: 'open',
+        serverName: 'Del Perro Sands',
+        spawns: [
+            { kind: 'continue', label: 'Continue', detail: 'Where you left off' },
+            { kind: 'job', label: 'Mission Row Police Station', detail: 'Police' },
+            { kind: 'public', label: 'Legion Square', detail: 'City centre' },
+            { kind: 'public', label: 'Paleto Bay', detail: 'North county' },
+            { kind: 'home', label: '12 Grove Street', detail: 'Your property' },
+        ],
+    }, '*');
+}
+
 window.addEventListener('keydown', (event) => {
     if (picker.hidden) return;
 
