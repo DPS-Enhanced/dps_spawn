@@ -117,7 +117,9 @@ The other settings in that block still apply: the rooms the character stands in 
 whether players can delete a character (`enableDeleteButton`), the date limits and the list of
 nationalities.
 
-Not there yet: a photo on each card. The card shows a plain head and shoulders for now.
+Each card carries a photo of the character's face. The game makes it, the same way it makes the
+pictures in its own contact lists, so nothing is stored and nothing is uploaded. If the game
+cannot make one, the card shows a plain head and shoulders.
 
 ## Change it
 

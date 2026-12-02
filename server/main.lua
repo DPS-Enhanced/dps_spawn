@@ -31,6 +31,15 @@ lib.callback.register('qbx_spawn:server:getProperties', function(source)
     return houseData
 end)
 
+-- The character screen says how many photos it managed to take. A fault on the player's side
+-- shows in no log, so on a test server (setr dps:log 1) this line is how we know. It changes
+-- nothing, and the numbers are checked before they are printed.
+RegisterNetEvent('dps_spawn:photoReport', function(taken, wanted)
+    if GetConvarInt('dps:log', 0) ~= 1 then return end
+    if type(taken) ~= 'number' or type(wanted) ~= 'number' then return end
+    print(('[dps_spawn] character photos for player %d: %d of %d'):format(source, math.floor(taken), math.floor(wanted)))
+end)
+
 -- Loading screen: hand the player's name to the page while they are still connecting, so it can
 -- greet them. From bd_loadingscreen.
 AddEventHandler('playerConnecting', function(_, _, deferrals)

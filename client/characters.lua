@@ -104,6 +104,50 @@ local function previewPed(citizenId)
     end
 end
 
+-- ---------- Photos ----------
+-- The game can make a small picture of a character's face, the one it uses for its own contact
+-- lists. The page reads it by the name the game gives it. A photo can only be taken of the body
+-- that is on screen, so each character is put on for a moment to have theirs taken. That is
+-- done once, and the photo is kept until the player leaves this screen.
+
+local photos = {} -- citizen id -> { handle = ..., url = ... }
+
+---@param citizenId string
+---@return string? url
+local function takePhoto(citizenId)
+    if photos[citizenId] then return photos[citizenId].url end
+
+    local handle = RegisterPedheadshot(PlayerPedId())
+    local giveUp = GetGameTimer() + 2500
+
+    while not IsPedheadshotReady(handle) or not IsPedheadshotValid(handle) do
+        if GetGameTimer() > giveUp then
+            UnregisterPedheadshot(handle)
+            return nil
+        end
+        Wait(50)
+    end
+
+    local name = GetPedheadshotTxdString(handle)
+    if not name or name == '' then
+        UnregisterPedheadshot(handle)
+        return nil
+    end
+
+    photos[citizenId] = { handle = handle, url = ('https://nui-img/%s/%s'):format(name, name) }
+    return photos[citizenId].url
+end
+
+---@param citizenId? string one character's photo, or every photo when left out
+local function dropPhotos(citizenId)
+    for id, photo in pairs(photos) do
+        if not citizenId or id == citizenId then
+            UnregisterPedheadshot(photo.handle)
+            photos[id] = nil
+        end
+    end
+end
+
 local function hideList()
     SetNuiFocus(false, false)
     SendNUIMessage({ action = 'charsClose' })
@@ -134,6 +178,29 @@ local function showList()
             cards[i] = { empty = true }
         end
     end
+
+    -- Take the photo of any character who does not have one yet. The first time, this happens
+    -- behind the fade.
+    local taken, wanted = 0, 0
+    for i = 1, #slots do
+        local id = slots[i].citizenid
+        if id then
+            wanted = wanted + 1
+            if not photos[id] then
+                previewPed(id)
+                Wait(350) -- let the clothes and the face settle before the picture
+                takePhoto(id)
+            end
+            if photos[id] then
+                cards[i].photo = photos[id].url
+                taken = taken + 1
+            end
+        end
+    end
+
+    -- Tells the server how the photos went, because a fault here shows in no log otherwise.
+    -- The server only prints it on a test server.
+    TriggerServerEvent('dps_spawn:photoReport', taken, wanted)
 
     previewPed(slots[1] and slots[1].citizenid)
 
@@ -183,6 +250,7 @@ local function play(slot)
     hideList()
     lib.callback.await('qbx_core:server:loadCharacter', false, slot.citizenid)
     destroyPreviewCam()
+    dropPhotos()
 
     active = false
     busy = false
@@ -294,6 +362,7 @@ local function create(index)
 
     active = false
     busy = false
+    dropPhotos()
     startNewCharacter()
 end
 
@@ -312,6 +381,7 @@ local function delete(slot)
 
     if answer == 'confirm' then
         local success = lib.callback.await('qbx_core:server:deleteCharacter', false, slot.citizenid)
+        if success then dropPhotos(slot.citizenid) end
         lib.notify({ type = success and 'success' or 'error', description = locale(success and 'char_deleted' or 'char_delete_failed') })
     end
 
@@ -378,6 +448,7 @@ end)
 -- If this resource is restarted while the screen is up, do not leave the player stuck in it.
 AddEventHandler('onResourceStop', function(resource)
     if resource ~= cache.resource or not active then return end
+    dropPhotos()
     hideList()
     destroyPreviewCam()
     DoScreenFadeIn(0)
