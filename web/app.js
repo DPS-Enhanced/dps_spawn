@@ -164,7 +164,7 @@ function renderPeople() {
             const tag = document.createElement('span');
             tag.className = 'tag';
             tag.textContent = one.job;
-            card.append(tag);
+            who.append(tag);
         }
 
         card.addEventListener('click', () => (index === person ? go() : lookAt(index, true)));

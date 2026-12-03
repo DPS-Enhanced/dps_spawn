@@ -93,7 +93,8 @@ local function stand()
     if not place then return end
     local ped = PlayerPedId()
     RequestCollisionAtCoord(place.pedCoords.x, place.pedCoords.y, place.pedCoords.z)
-    SetEntityCoords(ped, place.pedCoords.x, place.pedCoords.y, place.pedCoords.z, false, false, false, false)
+    -- The spot in qbx_core's list is where a standing body's middle is. SetEntityCoords treats the height as the ground and lifts the body about a metre, and a held body never drops back. This one puts the middle exactly on the spot, so the feet are on the floor and the camera, set for that height, has the head in view.
+    SetEntityCoordsNoOffset(ped, place.pedCoords.x, place.pedCoords.y, place.pedCoords.z, false, false, false)
     SetEntityHeading(ped, place.pedCoords.w)
     ClearPedTasksImmediately(ped)
     FreezeEntityPosition(ped, true)
@@ -263,7 +264,7 @@ local function enter()
 
     FreezeEntityPosition(PlayerPedId(), true)
     Wait(1000)
-    SetEntityCoords(PlayerPedId(), place.pedCoords.x, place.pedCoords.y, place.pedCoords.z, false, false, false, false)
+    SetEntityCoordsNoOffset(PlayerPedId(), place.pedCoords.x, place.pedCoords.y, place.pedCoords.z, false, false, false)
     SetEntityHeading(PlayerPedId(), place.pedCoords.w)
 
     NetworkStartSoloTutorialSession()
