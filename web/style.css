@@ -212,7 +212,7 @@ h2 {
 #char-cards .card:not(.selected) .detail,
 #char-cards .card:not(.selected) .tag { display: none; }
 
-#char-cards .card.selected { min-height: calc(var(--u) * 96); }
+#char-cards .card.selected { min-height: calc(var(--u) * 118); }
 
 .card .photo {
     flex: none;
@@ -239,10 +239,10 @@ h2 {
 }
 
 #char-cards .card .who { flex: 1; min-width: 0; }
-#char-cards .card .label { font-size: calc(var(--u) * 26); }
+#char-cards .card .label { font-size: calc(var(--u) * 26); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* The job, short, at the far end of the card. It is as wide as its word. */
-#char-cards .card .tag { width: auto; padding: calc(var(--u) * 3) calc(var(--u) * 10); }
+/* The job sits on its own line under the name. A long job name beside the name squeezed the name onto two lines. It is as wide as its words, and is cut short with dots if the card is narrower. */
+#char-cards .card .tag { display: inline-block; width: auto; max-width: 100%; margin-top: calc(var(--u) * 7); padding: calc(var(--u) * 3) calc(var(--u) * 10); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; }
 
 /* An empty slot: a quiet card with a plus where the photo would be. */
 .card.kind-new .photo {
