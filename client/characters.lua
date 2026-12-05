@@ -152,13 +152,25 @@ end
 
 local photos = {} -- citizen id -> { handle = ..., url = ... }
 
+---Waits until the body on screen is finished: the face blended and every part of the clothes
+---streamed in. A photo taken before that fails, or shows a head that is not done. On a first
+---join nothing is cached yet, so this can take a few seconds; a fixed wait was too short.
+---@param ped integer
+---@param ms integer the longest it waits
+local function waitForBody(ped, ms)
+    local giveUp = GetGameTimer() + ms
+    while GetGameTimer() < giveUp do
+        if HasPedHeadBlendFinished(ped) and HaveAllStreamingRequestsCompleted(ped) then return true end
+        Wait(50)
+    end
+    return false
+end
+
 ---@param citizenId string
 ---@return string? url
-local function takePhoto(citizenId)
-    if photos[citizenId] then return photos[citizenId].url end
-
+local function takeOnce(citizenId)
     local handle = RegisterPedheadshot(PlayerPedId())
-    local giveUp = GetGameTimer() + 2500
+    local giveUp = GetGameTimer() + 5000
 
     while not IsPedheadshotReady(handle) or not IsPedheadshotValid(handle) do
         if GetGameTimer() > giveUp then
@@ -176,6 +188,20 @@ local function takePhoto(citizenId)
 
     photos[citizenId] = { handle = handle, url = ('https://nui-img/%s/%s'):format(name, name) }
     return photos[citizenId].url
+end
+
+---Takes a character's photo once the body is finished, with one more try if the first fails.
+---@param citizenId string
+---@return string? url
+local function takePhoto(citizenId)
+    if photos[citizenId] then return photos[citizenId].url end
+    for _ = 1, 2 do
+        waitForBody(PlayerPedId(), 4000)
+        local url = takeOnce(citizenId)
+        if url then return url end
+        Wait(250)
+    end
+    return nil
 end
 
 ---@param citizenId? string one character's photo, or every photo when left out
@@ -228,8 +254,7 @@ local function showList()
             wanted = wanted + 1
             if not photos[id] then
                 dress(id)
-                Wait(350) -- let the clothes and the face settle before the picture
-                takePhoto(id)
+                takePhoto(id) -- waits for the face and the clothes to finish first
             end
             if photos[id] then
                 cards[i].photo = photos[id].url

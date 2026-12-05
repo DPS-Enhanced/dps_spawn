@@ -93,7 +93,7 @@ Needs `ox_lib`, `oxmysql`, `qbx_core` and `dps_lib`.
 When the server starts, look for this line in the console:
 
 ```
-[dps_spawn] v0.5.0 ready, answering as qbx_spawn (started)
+[dps_spawn] v0.5.1 ready, answering as qbx_spawn (started)
 [dps_spawn] character screen: on (qbx_core useExternalCharacters = true)
 ```
 
@@ -118,8 +118,11 @@ whether players can delete a character (`enableDeleteButton`), the date limits a
 nationalities.
 
 Each card carries a photo of the character's face. The game makes it, the same way it makes the
-pictures in its own contact lists, so nothing is stored and nothing is uploaded. If the game
-cannot make one, the card shows a plain head and shoulders.
+pictures in its own contact lists, so nothing is stored and nothing is uploaded. The photo is
+taken only once the face and the clothes have finished loading, which on a first join can take a
+few seconds, and a failed photo is tried once more. If the game still cannot make one, the card
+shows a plain head and shoulders. On a test server the console says how many photos were made,
+for example `character photos for player 1: 1 of 1`.
 
 ## Change it
 
