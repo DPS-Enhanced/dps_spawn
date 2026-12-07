@@ -5,11 +5,33 @@ lib.callback.register('qbx_spawn:server:getLastLocation', function(source)
     local queryResult = MySQL.single.await('SELECT position FROM players WHERE citizenid = ?', { player.PlayerData.citizenid })
     local position = queryResult and json.decode(queryResult.position)
     local currentPropertyId = player.PlayerData.metadata.currentPropertyId
+    -- dps_housing keeps the house you logged out in under metadata.inside.property_id
+    if GetResourceState('dps_housing') == 'started' then
+        local inside = player.PlayerData.metadata.inside
+        currentPropertyId = inside and inside.property_id or nil
+    end
 
     return position, currentPropertyId
 end)
 
+---Your houses from dps_housing (apartments are left out), each at its front door.
+local function housingHomes(citizenid)
+    local list = {}
+    local rows = MySQL.query.await('SELECT property_id, street FROM properties WHERE owner_citizenid = ? AND apartment IS NULL', { citizenid }) or {}
+    for i = 1, #rows do
+        local door = exports.dps_housing:getMainDoor(rows[i].property_id, 1, true)
+        local c = door and (door.objCoords or door.coords or (door.doors and door.doors[1] and (door.doors[1].coords or door.doors[1].objCoords)))
+        if c then
+            list[#list + 1] = { label = rows[i].street or ('Property ' .. rows[i].property_id), coords = { x = c.x, y = c.y, z = c.z, w = c.w or c.h or 0.0 }, propertyId = rows[i].property_id }
+        end
+    end
+    return list
+end
+
 lib.callback.register('qbx_spawn:server:getProperties', function(source)
+    if GetResourceState('dps_housing') == 'started' then
+        return housingHomes(exports.qbx_core:GetPlayer(source).PlayerData.citizenid)
+    end
     if not GetResourceState('qbx_properties'):find('start') then
         return {}
     end
