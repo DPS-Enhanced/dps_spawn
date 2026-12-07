@@ -14,15 +14,21 @@ lib.callback.register('qbx_spawn:server:getLastLocation', function(source)
     return position, currentPropertyId
 end)
 
----Your houses from dps_housing (apartments are left out), each at its front door.
+---Every home you own in dps_housing (houses, MLO homes, apartments), shown at its front door.
+---Picking one puts you inside it.
 local function housingHomes(citizenid)
     local list = {}
-    local rows = MySQL.query.await('SELECT property_id, street FROM properties WHERE owner_citizenid = ? AND apartment IS NULL', { citizenid }) or {}
+    local rows = MySQL.query.await('SELECT property_id, street, shell, apartment FROM properties WHERE owner_citizenid = ?', { citizenid }) or {}
     for i = 1, #rows do
-        local door = exports.dps_housing:getMainDoor(rows[i].property_id, 1, true)
-        local c = door and (door.objCoords or door.coords or (door.doors and door.doors[1] and (door.doors[1].coords or door.doors[1].objCoords)))
-        if c then
-            list[#list + 1] = { label = rows[i].street or ('Property ' .. rows[i].property_id), coords = { x = c.x, y = c.y, z = c.z, w = c.w or c.h or 0.0 }, propertyId = rows[i].property_id }
+        local row, c = rows[i], nil
+        if row.apartment then
+            c = exports.dps_housing:getApartmentDoor(row.apartment)
+        else
+            local door = exports.dps_housing:getMainDoor(row.property_id, 1, row.shell ~= 'mlo')
+            c = door and (door.objCoords or door.coords or (door.doors and door.doors[1] and (door.doors[1].coords or door.doors[1].objCoords)))
+        end
+        if c and c.x then
+            list[#list + 1] = { label = row.apartment or row.street or ('Property ' .. row.property_id), coords = { x = c.x, y = c.y, z = c.z, w = c.w or c.h or 0.0 }, propertyId = row.property_id }
         end
     end
     return list
