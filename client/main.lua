@@ -134,7 +134,9 @@ local function spawnAt(index)
     SetEntityVisible(cache.ped, true, false)
     DisplayRadar(true)
 
-    if spawn.propertyId then
+    if spawn.propertyId and GetResourceState('dps_housing') == 'started' then
+        TriggerServerEvent('ps-housing:server:enterProperty', tostring(spawn.propertyId), 'spawn')
+    elseif spawn.propertyId then
         TriggerServerEvent('qbx_properties:server:enterProperty', { id = spawn.propertyId, isSpawn = true })
     else
         RequestCollisionAtCoord(spawn.coords.x, spawn.coords.y, spawn.coords.z)

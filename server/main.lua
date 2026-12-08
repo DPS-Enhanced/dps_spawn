@@ -5,11 +5,39 @@ lib.callback.register('qbx_spawn:server:getLastLocation', function(source)
     local queryResult = MySQL.single.await('SELECT position FROM players WHERE citizenid = ?', { player.PlayerData.citizenid })
     local position = queryResult and json.decode(queryResult.position)
     local currentPropertyId = player.PlayerData.metadata.currentPropertyId
+    -- dps_housing keeps the house you logged out in under metadata.inside.property_id
+    if GetResourceState('dps_housing') == 'started' then
+        local inside = player.PlayerData.metadata.inside
+        currentPropertyId = inside and inside.property_id or nil
+    end
 
     return position, currentPropertyId
 end)
 
+---Every home you own in dps_housing (houses, MLO homes, apartments), shown at its front door.
+---Picking one puts you inside it.
+local function housingHomes(citizenid)
+    local list = {}
+    local rows = MySQL.query.await('SELECT property_id, street, shell, apartment FROM properties WHERE owner_citizenid = ?', { citizenid }) or {}
+    for i = 1, #rows do
+        local row, c = rows[i], nil
+        if row.apartment then
+            c = exports.dps_housing:getApartmentDoor(row.apartment)
+        else
+            local door = exports.dps_housing:getMainDoor(row.property_id, 1, row.shell ~= 'mlo')
+            c = door and (door.objCoords or door.coords or (door.doors and door.doors[1] and (door.doors[1].coords or door.doors[1].objCoords)))
+        end
+        if c and c.x then
+            list[#list + 1] = { label = row.apartment or row.street or ('Property ' .. row.property_id), coords = { x = c.x, y = c.y, z = c.z, w = c.w or c.h or 0.0 }, propertyId = row.property_id }
+        end
+    end
+    return list
+end
+
 lib.callback.register('qbx_spawn:server:getProperties', function(source)
+    if GetResourceState('dps_housing') == 'started' then
+        return housingHomes(exports.qbx_core:GetPlayer(source).PlayerData.citizenid)
+    end
     if not GetResourceState('qbx_properties'):find('start') then
         return {}
     end
