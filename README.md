@@ -38,7 +38,9 @@ Loading screen music, on the DPS server. None of these files is in this reposito
   so you see where you are going before you go.
 - **Continue.** The top card is always where you left off.
 - **Job spawns.** Police see their station, medics see their hospital. Nobody else sees those cards.
-- **Homes.** Any property you own shows as a card (needs `qbx_properties`).
+- **Homes.** Every home you own in `dps_housing` shows as a card, at its front door: houses,
+  apartments and MLO homes. Log out inside a home and you wake up inside it. Without
+  `dps_housing`, homes come from `qbx_properties`.
 - **A welcome for new characters.** A slow flight in over the city, with the server's name, before
   the list opens.
 - **A loading screen** in the same look, with a progress block, news, server information, a
