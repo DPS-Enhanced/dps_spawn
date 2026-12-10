@@ -46,6 +46,21 @@ Loading screen music, on the DPS server. None of these files is in this reposito
 - **A loading screen** in the same look, with a progress block, news, server information, a
   staff list, links and music. Its settings are in `web/loading/config.js`.
 
+What they look like. The pictures are from the pages in a browser, not the game, so the game
+world behind the lists is a plain backdrop and the people are made up.
+
+| The character screen | The spawn screen |
+|---|---|
+| ![The character list, with one card pulled out](docs/character-screen.png) | ![The spawn list: continue, a job spawn, two public spawns and a home](docs/spawn-screen.png) |
+
+The keys sit at the bottom of the screen:
+
+![The keys on the character screen](docs/character-keys.png)
+
+The loading screen, with no video file and nothing switched on in its settings:
+
+![The loading screen](docs/loading-screen.png)
+
 ## The look
 
 Both screens are drawn in version 2 of the
