@@ -32,6 +32,39 @@ local place           -- where the character stands, and where the camera is
 
 NetworkStartSoloTutorialSession()
 
+-- The mask. From the moment this file loads until the character screen is drawn, the game is
+-- black. Without it a player can see the stock start: the default character at the default
+-- spot, faded in by spawnmanager when basic-gamemode switches its auto spawn on. That fade in
+-- can come at any moment, so the mask looks every frame and goes black again at once.
+-- If nothing moves forward for 20 seconds the mask lets go, so nobody is left on a black screen.
+local masked = true
+local maskBeat = GetGameTimer()
+
+---Tells the mask that the way to the character screen is still moving.
+local function beat()
+    maskBeat = GetGameTimer()
+end
+
+DoScreenFadeOut(0)
+
+CreateThread(function()
+    local spawnOffAt = 0
+    while masked do
+        local now = GetGameTimer()
+        if not NetworkIsSessionStarted() then beat() end
+        if not IsScreenFadedOut() and not IsScreenFadingOut() then DoScreenFadeOut(0) end
+        if now - spawnOffAt > 250 then
+            spawnOffAt = now
+            pcall(function() exports.spawnmanager:setAutoSpawn(false) end)
+        end
+        if now - maskBeat > 20000 then
+            masked = false
+            DoScreenFadeIn(500)
+        end
+        Wait(0)
+    end
+end)
+
 ---"1990-04-12" becomes "Born 12 Apr 1990". Anything else is left out.
 ---@param date any
 ---@return string?
@@ -42,6 +75,7 @@ local function born(date)
 end
 
 local function setupPreviewCam()
+    masked = false
     DoScreenFadeIn(1000)
     previewCam = CreateCamWithParams('DEFAULT_SCRIPTED_CAMERA', place.camCoords.x, place.camCoords.y, place.camCoords.z, -6.0, 0.0, place.camCoords.w, 40.0, false, 0)
     SetCamActive(previewCam, true)
@@ -253,6 +287,7 @@ local function showList()
         if id then
             wanted = wanted + 1
             if not photos[id] then
+                beat()
                 dress(id)
                 takePhoto(id) -- waits for the face and the clothes to finish first
             end
@@ -294,11 +329,13 @@ local function enter()
 
     NetworkStartSoloTutorialSession()
     while not NetworkIsInTutorialSession() do Wait(0) end
+    beat()
 
     Wait(1500)
     ShutdownLoadingScreen()
     ShutdownLoadingScreenNui()
 
+    beat()
     showList()
     setupPreviewCam()
 end
@@ -510,7 +547,9 @@ end)
 
 -- If this resource is restarted while the screen is up, do not leave the player stuck in it.
 AddEventHandler('onResourceStop', function(resource)
-    if resource ~= cache.resource or not active then return end
+    if resource ~= cache.resource then return end
+    if masked and not active then DoScreenFadeIn(0) end
+    if not active then return end
     dropPhotos()
     hideList()
     destroyPreviewCam()

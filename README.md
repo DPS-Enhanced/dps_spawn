@@ -45,6 +45,10 @@ Loading screen music, on the DPS server. None of these files is in this reposito
   the list opens.
 - **A loading screen** in the same look, with a progress block, news, server information, a
   staff list, links and music. Its settings are in `web/loading/config.js`.
+- **A clean start.** The game stays black from the first moment until the character screen is
+  drawn, so nobody sees the stock start: the default character at the default spot. The stock
+  auto spawn is kept off for that time. If the way to the character screen stops for 20 seconds,
+  the black lets go, so nobody is left on a black screen. Needs the character screen turned on.
 
 What they look like. The pictures are from the pages in a browser, not the game, so the game
 world behind the lists is a plain backdrop and the people are made up.
@@ -110,7 +114,7 @@ Needs `ox_lib`, `oxmysql`, `qbx_core` and `dps_lib`.
 When the server starts, look for this line in the console:
 
 ```
-[dps_spawn] v0.5.1 ready, answering as qbx_spawn (started)
+[dps_spawn] v0.5.2 ready, answering as qbx_spawn (started)
 [dps_spawn] character screen: on (qbx_core useExternalCharacters = true)
 ```
 
