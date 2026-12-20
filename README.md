@@ -37,6 +37,10 @@ Loading screen music, on the DPS server. None of these files is in this reposito
 - **A camera over every spawn point.** Move down the list and the camera glides to the next place,
   so you see where you are going before you go.
 - **Continue.** The top card is always where you left off.
+- **A floor before you land (0.5.3).** A shell, a room or a map piece is only built once you are
+  near it. So after the move you are held, frozen and still covered, until the game has
+  something to stand on under your spot. If nothing comes in 15 seconds, you are sent to the
+  first public place in the list. Nobody arrives before their room and falls.
 - **Job spawns.** Police see their station, medics see their hospital. Nobody else sees those cards.
 - **Homes.** Every home you own in `dps_housing` shows as a card, at its front door: houses,
   apartments and MLO homes. Log out inside a home and you wake up inside it. Without
@@ -114,7 +118,7 @@ Needs `ox_lib`, `oxmysql`, `qbx_core` and `dps_lib`.
 When the server starts, look for this line in the console:
 
 ```
-[dps_spawn] v0.5.2 ready, answering as qbx_spawn (started)
+[dps_spawn] v0.5.3 ready, answering as qbx_spawn (started)
 [dps_spawn] character screen: on (qbx_core useExternalCharacters = true)
 ```
 

@@ -116,6 +116,51 @@ local function closeScreen()
     ClearFocus()
 end
 
+---How long a spot may take to get its floor before the player is sent to a public place instead.
+local FLOOR_WAIT_MS <const> = 15000
+
+---Waits until the game has something to stand on under a spot. A shell, a room or a map piece is
+---only built once the player is near it, so it can arrive after they do.
+---@param coords vector4
+---@return boolean found
+local function waitForFloor(coords)
+    local till = GetGameTimer() + FLOOR_WAIT_MS
+    while GetGameTimer() < till do
+        RequestCollisionAtCoord(coords.x, coords.y, coords.z)
+        if HasCollisionLoadedAroundEntity(cache.ped) then
+            local probe = StartExpensiveSynchronousShapeTestLosProbe(coords.x, coords.y, coords.z + 0.5,
+                coords.x, coords.y, coords.z - 4.0, 1 | 16, cache.ped, 7)
+            local _, hit = GetShapeTestResult(probe)
+            if hit == 1 then return true end
+        end
+        Wait(100)
+    end
+    return false
+end
+
+---Puts the player on a spot and holds them there, frozen, until it has a floor. If none comes,
+---they go to the first public place in the list, so nobody is dropped into the air.
+---@param spawn table
+local function placeOnFloor(spawn)
+    local ped = cache.ped
+    FreezeEntityPosition(ped, true)
+    SetEntityCoords(ped, spawn.coords.x, spawn.coords.y, spawn.coords.z, false, false, false, false)
+    SetEntityHeading(ped, spawn.coords.w)
+    if not waitForFloor(spawn.coords) then
+        for i = 1, #spawns do
+            local other = spawns[i]
+            if other.kind == 'public' then
+                print(('[dps_spawn] no floor at "%s" after %d s, sent to "%s"'):format(tostring(spawn.label), FLOOR_WAIT_MS // 1000, tostring(other.label)))
+                SetEntityCoords(ped, other.coords.x, other.coords.y, other.coords.z, false, false, false, false)
+                SetEntityHeading(ped, other.coords.w)
+                waitForFloor(other.coords)
+                break
+            end
+        end
+    end
+    FreezeEntityPosition(ped, false)
+end
+
 ---Puts the player at the chosen spawn point. Same steps, same order as qbx_spawn.
 ---@param index integer
 local function spawnAt(index)
@@ -139,9 +184,7 @@ local function spawnAt(index)
     elseif spawn.propertyId then
         TriggerServerEvent('qbx_properties:server:enterProperty', { id = spawn.propertyId, isSpawn = true })
     else
-        RequestCollisionAtCoord(spawn.coords.x, spawn.coords.y, spawn.coords.z)
-        SetEntityCoords(cache.ped, spawn.coords.x, spawn.coords.y, spawn.coords.z, false, false, false, false)
-        SetEntityHeading(cache.ped, spawn.coords.w)
+        placeOnFloor(spawn)
     end
 
     Wait(500)
