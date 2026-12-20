@@ -160,8 +160,8 @@ Everything is in `config/client.lua`.
 | Setting | What it changes |
 |---|---|
 | `serverName` | The name at the top of the screen and in the welcome |
-| `welcome` | Turn the new-character flight on or off, and where it starts |
-| `camera` | How far back and how high the camera sits, and how fast it glides |
+| `welcome` | Turn the new-character flight on or off, and where it starts. `lookAt` is the point the camera faces at the start, `vec3(-75.0, -820.0, 300.0)`. `flightMs` is how long the flight down to the first spawn point takes, `9000`. |
+| `camera` | How far back and how high the camera sits, and how fast it glides. `fov` is the camera's field of view, `50.0`. `cutDistance` is `900` metres: to a spawn point further away than that, the screen fades and cuts, with no glide. |
 | `spawns` | The spawn points |
 
 ### Add a spawn point
