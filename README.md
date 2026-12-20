@@ -14,6 +14,8 @@ This is a port of [qbx_spawn](https://github.com/Qbox-project/qbx_spawn) by the 
 (version 0.1.1). Their spawn logic is the base of this resource, and it is licensed GPL-3.0, as
 this resource is.
 
+The loading screen is a port of `bd_loadingscreen` by BebikDEV (GPL-3.0).
+
 Loading screen video: ["FiveM Loadingscreen #16"](https://www.youtube.com/watch?v=zdLtv4EVWJc) by
 Warraa_. Free to use with credit. The video file is not in this repository. See "The loading
 video" below.
@@ -47,8 +49,8 @@ Loading screen music, on the DPS server. None of these files is in this reposito
   `dps_housing`, homes come from `qbx_properties`.
 - **A welcome for new characters.** A slow flight in over the city, with the server's name, before
   the list opens.
-- **A loading screen** in the same look, with a progress block, news, server information, a
-  staff list, links and music. Its settings are in `web/loading/config.js`.
+- **A loading screen** in the same look, with the player's name, a progress block, news, server
+  information, a staff list, links and music. Its settings are in `web/loading/config.js`.
 - **A clean start.** The game stays black from the first moment until the character screen is
   drawn, so nobody sees the stock start: the default character at the default spot. The stock
   auto spawn is kept off for that time. If the way to the character screen stops for 20 seconds,
@@ -146,8 +148,10 @@ Each card carries a photo of the character's face. The game makes it, the same w
 pictures in its own contact lists, so nothing is stored and nothing is uploaded. The photo is
 taken only once the face and the clothes have finished loading, which on a first join can take a
 few seconds, and a failed photo is tried once more. If the game still cannot make one, the card
-shows a plain head and shoulders. On a test server the console says how many photos were made,
-for example `character photos for player 1: 1 of 1`.
+shows a plain head and shoulders. On a test server (`setr dps:log 1`) the console says how many
+photos were made, for example `[dps_spawn] character photos for player 1: 1 of 1`.
+
+The clothes on the character come from `illenium-appearance`, if it is running.
 
 ## Change it
 
@@ -186,8 +190,8 @@ onDuty = true,                         -- and only while on duty
 
 ### Change the colours
 
-The screen takes its colours from `dps_lib`. Change the theme there and this screen follows. See
-`docs/change-the-look.md` in the pack.
+The colours are set in `web/style.css`, and in `web/loading/loading.css` for the loading screen.
+The theme in `dps_lib` is not applied to these screens yet.
 
 ## How to use it in game
 
@@ -203,3 +207,9 @@ The spawn screen:
 - **Up / Down** (or W / S): look at the next spawn point.
 - **Enter**: start there.
 - **Mouse**: click a card to look, click it again to start.
+
+The loading screen, when music is set:
+
+- **Space**: pause or play the music.
+- **Left / Right**: the song before or the next song.
+- **Up / Down**: volume.
