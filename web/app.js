@@ -242,3 +242,30 @@ window.addEventListener('keydown', (event) => {
 
     event.preventDefault();
 });
+
+// ---------- The information screen ----------
+// The game sends 'info' with a line (and sometimes a name) when it goes dark, and 'infoClose'
+// when there is something to see again. After 15 seconds a second line says it is still working.
+
+const info = document.getElementById('info');
+const infoSlow = document.getElementById('info-slow');
+const INFO_SLOW_MS = 15000;
+let infoTimer = null;
+
+window.addEventListener('message', ({ data }) => {
+    if (data.action === 'info') {
+        document.getElementById('info-server').textContent = data.serverName || '';
+        document.getElementById('info-line').textContent = data.line || '';
+        document.getElementById('info-name').textContent = data.name || '';
+        infoSlow.textContent = data.slow || '';
+        if (info.hidden) {
+            infoSlow.hidden = true;
+            clearTimeout(infoTimer);
+            infoTimer = setTimeout(() => { infoSlow.hidden = false; }, INFO_SLOW_MS);
+        }
+        info.hidden = false;
+    } else if (data.action === 'infoClose') {
+        clearTimeout(infoTimer);
+        info.hidden = true;
+    }
+});
