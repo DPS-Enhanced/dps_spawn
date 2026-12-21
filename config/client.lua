@@ -2,6 +2,10 @@ return {
     -- The words at the top of the spawn screen.
     serverName = 'Del Perro Sands',
 
+    -- The information screen: a line that says what is happening, in place of a plain dark
+    -- screen, while the game loads characters or moves the player to their spot.
+    infoScreen = true,
+
     -- A brand new character gets a welcome line and a slow flight down to the first spawn point.
     welcome = {
         enabled = true,

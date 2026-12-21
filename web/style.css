@@ -297,3 +297,67 @@ footer {
 
 @keyframes slide { from { transform: translateX(calc(var(--u) * -30)); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes rise { from { transform: translateY(calc(var(--u) * 20)); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- The information screen: what is happening, in place of a plain dark screen ----------
+   Quiet on purpose: cream words on the dark, and orange only on the moving bar. */
+
+#info {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    background: radial-gradient(120% 90% at 20% 100%, #16263c 0%, var(--dps-navy) 55%, #070d17 100%);
+    animation: infoIn 0.35s ease both;
+}
+
+.info-block {
+    position: absolute;
+    left: calc(var(--u) * 96);
+    bottom: calc(var(--u) * 130);
+    width: calc(var(--u) * 620);
+}
+
+#info .eyebrow { color: var(--dps-dim); }
+
+#info-line {
+    font: 500 calc(var(--u) * 24) 'Roboto', Arial, sans-serif;
+    color: var(--dps-cream);
+    margin-top: calc(var(--u) * 14);
+}
+
+#info-name {
+    font: 700 calc(var(--u) * 44) var(--voice);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    color: var(--dps-cream);
+    margin-top: calc(var(--u) * 8);
+}
+
+#info-name:empty { display: none; }
+
+.info-bar {
+    position: relative;
+    height: calc(var(--u) * 4);
+    margin-top: calc(var(--u) * 24);
+    background: rgba(242, 234, 217, 0.14);
+    border-radius: calc(var(--u) * 2);
+    overflow: hidden;
+}
+
+.info-bar span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 34%;
+    background: var(--dps-accent);
+    border-radius: inherit;
+    animation: infoRun 1.6s ease-in-out infinite;
+}
+
+#info-slow {
+    font: 500 calc(var(--u) * 18) 'Roboto', Arial, sans-serif;
+    color: var(--dps-dim);
+    margin-top: calc(var(--u) * 18);
+}
+
+@keyframes infoIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes infoRun { 0% { left: -34%; } 100% { left: 100%; } }

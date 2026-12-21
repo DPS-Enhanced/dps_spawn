@@ -51,6 +51,12 @@ Loading screen music, on the DPS server. None of these files is in this reposito
   the list opens.
 - **A loading screen** in the same look, with the player's name, a progress block, news, server
   information, a staff list, links and music. Its settings are in `web/loading/config.js`.
+- **An information screen (0.6.0).** No long dark screens that say nothing. While the game gets
+  your characters, loads the one you picked, sets up a new one, or moves you to your spot, a
+  quiet screen says so in one line ("Taking you to" and the place, "Loading your home"), with a
+  moving bar. After 15 seconds it adds that it is still loading. It can be switched off with
+  `infoScreen = false` in `config/client.lua`; the words are in `locales/en.json`. Not seen in
+  game yet.
 - **A clean start.** The game stays black from the first moment until the character screen is
   drawn, so nobody sees the stock start: the default character at the default spot. The stock
   auto spawn is kept off for that time. If the way to the character screen stops for 20 seconds,
@@ -160,6 +166,7 @@ Everything is in `config/client.lua`.
 | Setting | What it changes |
 |---|---|
 | `serverName` | The name at the top of the screen and in the welcome |
+| `infoScreen` | `true` shows the information screen in place of a plain dark screen. `false` leaves the dark screen. |
 | `welcome` | Turn the new-character flight on or off, and where it starts. `lookAt` is the point the camera faces at the start, `vec3(-75.0, -820.0, 300.0)`. `flightMs` is how long the flight down to the first spawn point takes, `9000`. |
 | `camera` | How far back and how high the camera sits, and how fast it glides. `fov` is the camera's field of view, `50.0`. `cutDistance` is `900` metres: to a spawn point further away than that, the screen fades and cuts, with no glide. |
 | `spawns` | The spawn points |

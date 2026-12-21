@@ -59,6 +59,7 @@ CreateThread(function()
         end
         if now - maskBeat > 20000 then
             masked = false
+            Info.hide()
             DoScreenFadeIn(500)
         end
         Wait(0)
@@ -76,6 +77,7 @@ end
 
 local function setupPreviewCam()
     masked = false
+    Info.hide()
     DoScreenFadeIn(1000)
     previewCam = CreateCamWithParams('DEFAULT_SCRIPTED_CAMERA', place.camCoords.x, place.camCoords.y, place.camCoords.z, -6.0, 0.0, place.camCoords.w, 40.0, false, 0)
     SetCamActive(previewCam, true)
@@ -332,6 +334,7 @@ local function enter()
     beat()
 
     Wait(1500)
+    Info.show('info_characters')   -- up before the loading screen goes, so there is no dark gap
     ShutdownLoadingScreen()
     ShutdownLoadingScreenNui()
 
@@ -348,6 +351,7 @@ local function play(slot)
     while not IsScreenFadedOut() do Wait(0) end
 
     hideList()
+    Info.show('info_character')
     lib.callback.await('qbx_core:server:loadCharacter', false, slot.citizenid)
     destroyPreviewCam()
     dropPhotos()
@@ -411,13 +415,16 @@ end
 ---The same steps as qbx_core's 'spawnNoApartments'.
 local function startNewCharacter()
     DoScreenFadeOut(500)
-    Wait(2000)
+    Wait(500)
+    Info.show('info_new_character')
+    Wait(1500)
     SetEntityCoords(PlayerPedId(), defaultSpawn.x, defaultSpawn.y, defaultSpawn.z, false, false, false, false)
     SetEntityHeading(PlayerPedId(), defaultSpawn.w)
     Wait(500)
     destroyPreviewCam()
     SetEntityVisible(PlayerPedId(), true, false)
     Wait(500)
+    Info.hide()
     DoScreenFadeIn(250)
     TriggerServerEvent('QBCore:Server:OnPlayerLoaded')
     TriggerEvent('QBCore:Client:OnPlayerLoaded')

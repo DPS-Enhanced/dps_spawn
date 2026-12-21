@@ -172,6 +172,13 @@ local function spawnAt(index)
     while not IsScreenFadedOut() do Wait(0) end
 
     closeScreen()
+    if spawn.propertyId then
+        Info.show('info_home', spawn.kind ~= 'continue' and spawn.label or nil)
+    elseif spawn.kind == 'continue' then
+        Info.show('info_continue')
+    else
+        Info.show('info_travel', spawn.label)
+    end
 
     TriggerServerEvent('QBCore:Server:OnPlayerLoaded')
     TriggerEvent('QBCore:Client:OnPlayerLoaded')
@@ -188,6 +195,7 @@ local function spawnAt(index)
     end
 
     Wait(500)
+    Info.hide()
     DoScreenFadeIn(1000)
     busy = false
 end
@@ -259,6 +267,7 @@ RegisterNetEvent('qb-spawn:client:setupSpawns', function(character)
     local welcome = isNew and config.welcome.enabled
 
     if welcome then
+        Info.hide()
         SendNUIMessage({ action = 'welcome', serverName = config.serverName, firstName = charinfo and charinfo.firstname })
         welcomeFlight()
     else
@@ -267,6 +276,7 @@ RegisterNetEvent('qb-spawn:client:setupSpawns', function(character)
         SetCamActive(cam, true)
         RenderScriptCams(true, false, 0, true, true)
         Wait(500)
+        Info.hide()
         DoScreenFadeIn(1500)
     end
 
