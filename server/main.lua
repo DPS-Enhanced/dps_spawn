@@ -62,10 +62,16 @@ end)
 -- The character screen says how many photos it managed to take. A fault on the player's side
 -- shows in no log, so on a test server (setr dps:log 1) this line is how we know. It changes
 -- nothing, and the numbers are checked before they are printed.
-RegisterNetEvent('dps_spawn:photoReport', function(taken, wanted)
+RegisterNetEvent('dps_spawn:photoReport', function(taken, wanted, faults)
     if GetConvarInt('dps:log', 0) ~= 1 then return end
     if type(taken) ~= 'number' or type(wanted) ~= 'number' then return end
     print(('[dps_spawn] character photos for player %d: %d of %d'):format(source, math.floor(taken), math.floor(wanted)))
+    if type(faults) ~= 'table' then return end
+    for i = 1, math.min(#faults, 10) do
+        if type(faults[i]) == 'string' then
+            print(('[dps_spawn] photo of %s'):format(faults[i]:sub(1, 120):gsub('[%c^]', '')))
+        end
+    end
 end)
 
 -- Loading screen: hand the player's name to the page while they are still connecting, so it can

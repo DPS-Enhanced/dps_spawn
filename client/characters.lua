@@ -113,10 +113,21 @@ local function destroyPreviewCam()
     previewCam = nil
 end
 
+---Loads a body. One that will not load must never stop the character screen, so this gives up
+---after 10 seconds, well before the mask lets go, and says so.
+---@param model integer
+---@return boolean
+local function loadModel(model)
+    beat()
+    local loaded = pcall(lib.requestModel, model, 10000)
+    beat()
+    return loaded
+end
+
 ---A plain body, for an empty slot and for the new character form.
 local function plainPed()
     local model = MODELS[math.random(1, #MODELS)]
-    lib.requestModel(model, core.loadingModelsTimeout or 30000)
+    if not loadModel(model) then return end
     SetPlayerModel(PlayerId(), model)
     SetPedDefaultComponentVariation(PlayerPedId())
     SetModelAsNoLongerNeeded(model)
@@ -141,14 +152,16 @@ end
 ---Changes the body on screen to one character, as they were last dressed. It waits on the
 ---server and on the model, so only one of these may run at a time. See previewPed.
 ---@param citizenId? string
+---@return integer? failed the model that would not load, when a plain body stands in for it
 local function dress(citizenId)
-    local clothing, model
+    local clothing, model, failed
     if citizenId then
         clothing, model = lib.callback.await('qbx_core:server:getPreviewPedData', false, citizenId)
     end
 
-    if model and clothing then
-        lib.requestModel(model, core.loadingModelsTimeout or 30000)
+    if model and clothing and not loadModel(model) then failed = model end
+
+    if model and clothing and not failed then
         SetPlayerModel(PlayerId(), model)
         pcall(function() exports['illenium-appearance']:setPedAppearance(PlayerPedId(), json.decode(clothing)) end)
         SetModelAsNoLongerNeeded(model)
@@ -157,6 +170,7 @@ local function dress(citizenId)
     end
 
     stand()
+    return failed
 end
 
 local wanted       -- the character the player last asked to see: a citizen id, or false for none
@@ -185,8 +199,17 @@ end
 -- lists. The page reads it by the name the game gives it. A photo can only be taken of the body
 -- that is on screen, so each character is put on for a moment to have theirs taken. That is
 -- done once, and the photo is kept until the player leaves this screen.
+--
+-- The game says a photo is ready even when it is blank. So the page looks at each one, and
+-- sends back a copy of it. A good copy is also kept on the player's own PC, for the next time
+-- the game cannot make one.
 
-local photos = {} -- citizen id -> { handle = ..., url = ... }
+local TRIES <const> = 3
+local photos = {} -- citizen id -> { url = ..., handle = ... }. The handle only when the page could not copy it.
+local asked = {}  -- question number -> the promise that waits for the page's answer
+local questions = 0
+
+local function savedKey(citizenId) return 'face:' .. citizenId end
 
 ---Waits until the body on screen is finished: the face blended and every part of the clothes
 ---streamed in. A photo taken before that fails, or shows a head that is not done. On a first
@@ -195,6 +218,7 @@ local photos = {} -- citizen id -> { handle = ..., url = ... }
 ---@param ms integer the longest it waits
 local function waitForBody(ped, ms)
     local giveUp = GetGameTimer() + ms
+    Wait(200) -- a body that has just changed has not asked for its parts yet, and would pass as done
     while GetGameTimer() < giveUp do
         if HasPedHeadBlendFinished(ped) and HaveAllStreamingRequestsCompleted(ped) then return true end
         Wait(50)
@@ -202,16 +226,40 @@ local function waitForBody(ped, ms)
     return false
 end
 
+---Asks the page to look at a photo. It answers 'good' with a copy, 'blank', 'missing', or
+---'unread' when the photo shows but the page may not copy it.
+---@param url string
+---@return string result, string? copy
+local function look(url)
+    questions = questions + 1
+    local id, answer = questions, promise.new()
+    asked[id] = answer
+    SendNUIMessage({ action = 'photoCheck', id = id, url = url })
+    SetTimeout(3000, function()
+        if asked[id] then asked[id] = nil answer:resolve({ result = 'silent' }) end
+    end)
+    local said = Citizen.Await(answer)
+    return said.result, said.copy
+end
+
+RegisterNUICallback('photoChecked', function(data, cb)
+    cb(1)
+    local answer = type(data) == 'table' and asked[data.id]
+    if not answer then return end
+    asked[data.id] = nil
+    answer:resolve({ result = tostring(data.result), copy = type(data.copy) == 'string' and data.copy or nil })
+end)
+
 ---@param citizenId string
----@return string? url
+---@return string? why what went wrong, or nil when the photo is good
 local function takeOnce(citizenId)
     local handle = RegisterPedheadshot(PlayerPedId())
-    local giveUp = GetGameTimer() + 5000
+    local giveUp = GetGameTimer() + 4000
 
     while not IsPedheadshotReady(handle) or not IsPedheadshotValid(handle) do
         if GetGameTimer() > giveUp then
             UnregisterPedheadshot(handle)
-            return nil
+            return 'the game made no photo'
         end
         Wait(50)
     end
@@ -219,32 +267,56 @@ local function takeOnce(citizenId)
     local name = GetPedheadshotTxdString(handle)
     if not name or name == '' then
         UnregisterPedheadshot(handle)
+        return 'the photo has no name'
+    end
+
+    -- The game uses the same few names again and again, and the page keeps what it has seen
+    -- under a name. The number at the end makes it fetch this photo and not an older one.
+    local url = ('https://nui-img/%s/%s?t=%d%d'):format(name, name, GetGameTimer(), questions)
+    local result, copy = look(url)
+
+    if result == 'good' and copy then
+        UnregisterPedheadshot(handle)
+        photos[citizenId] = { url = copy }
+        SetResourceKvp(savedKey(citizenId), copy)
+        return nil
+    elseif result == 'unread' then
+        photos[citizenId] = { url = url, handle = handle }
         return nil
     end
 
-    photos[citizenId] = { handle = handle, url = ('https://nui-img/%s/%s'):format(name, name) }
-    return photos[citizenId].url
+    UnregisterPedheadshot(handle)
+    return result == 'silent' and 'the page did not answer' or ('the photo is %s'):format(result)
 end
 
----Takes a character's photo once the body is finished, with one more try if the first fails.
+---Takes a character's photo once the body is finished. A bad one is taken again. If none is
+---good, the last good one from this PC is used.
 ---@param citizenId string
----@return string? url
-local function takePhoto(citizenId)
-    if photos[citizenId] then return photos[citizenId].url end
-    for _ = 1, 2 do
-        waitForBody(PlayerPedId(), 4000)
-        local url = takeOnce(citizenId)
-        if url then return url end
-        Wait(250)
+---@param failed? integer the model that would not load: its stand in must not be photographed
+---@return string? why what went wrong, for the log. Nil when the photo is new and good.
+local function takePhoto(citizenId, failed)
+    local why = failed and ('ped %s did not load'):format(failed)
+    if not failed then
+        for try = 1, TRIES do
+            beat()
+            waitForBody(PlayerPedId(), 4000)
+            why = takeOnce(citizenId)
+            if not why then return nil end
+            if try < TRIES then Wait(300) end
+        end
     end
-    return nil
+    beat()
+
+    local saved = GetResourceKvpString(savedKey(citizenId))
+    if saved then photos[citizenId] = { url = saved } end
+    return why .. (saved and ', the saved one is used' or ', none saved')
 end
 
 ---@param citizenId? string one character's photo, or every photo when left out
 local function dropPhotos(citizenId)
     for id, photo in pairs(photos) do
         if not citizenId or id == citizenId then
-            UnregisterPedheadshot(photo.handle)
+            if photo.handle then UnregisterPedheadshot(photo.handle) end
             photos[id] = nil
         end
     end
@@ -283,26 +355,24 @@ local function showList()
 
     -- Take the photo of any character who does not have one yet. The first time, this happens
     -- behind the fade.
-    local taken, wanted = 0, 0
+    local taken, wanted, faults = 0, 0, {}
     for i = 1, #slots do
         local id = slots[i].citizenid
         if id then
             wanted = wanted + 1
+            local why
             if not photos[id] then
                 beat()
-                dress(id)
-                takePhoto(id) -- waits for the face and the clothes to finish first
+                why = takePhoto(id, dress(id)) -- waits for the face and the clothes to finish first
             end
-            if photos[id] then
-                cards[i].photo = photos[id].url
-                taken = taken + 1
-            end
+            if why then faults[#faults + 1] = ('%s: %s'):format(id, why) else taken = taken + 1 end
+            if photos[id] then cards[i].photo = photos[id].url end
         end
     end
 
     -- Tells the server how the photos went, because a fault here shows in no log otherwise.
     -- The server only prints it on a test server.
-    TriggerServerEvent('dps_spawn:photoReport', taken, wanted)
+    TriggerServerEvent('dps_spawn:photoReport', taken, wanted, faults)
 
     dress(slots[1] and slots[1].citizenid)
 
@@ -488,7 +558,10 @@ local function delete(slot)
 
     if answer == 'confirm' then
         local success = lib.callback.await('qbx_core:server:deleteCharacter', false, slot.citizenid)
-        if success then dropPhotos(slot.citizenid) end
+        if success then
+            dropPhotos(slot.citizenid)
+            DeleteResourceKvp(savedKey(slot.citizenid))
+        end
         lib.notify({ type = success and 'success' or 'error', description = locale(success and 'char_deleted' or 'char_delete_failed') })
     end
 
