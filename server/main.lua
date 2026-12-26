@@ -69,7 +69,7 @@ RegisterNetEvent('dps_spawn:photoReport', function(taken, wanted, faults)
     if type(faults) ~= 'table' then return end
     for i = 1, math.min(#faults, 10) do
         if type(faults[i]) == 'string' then
-            print(('[dps_spawn] photo of %s'):format(faults[i]:sub(1, 120):gsub('[%c^]', '')))
+            print(('[dps_spawn] photo of %s'):format(faults[i]:sub(1, 400):gsub('[%c^]', '')))
         end
     end
 end)

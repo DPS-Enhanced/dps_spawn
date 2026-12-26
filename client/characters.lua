@@ -149,13 +149,33 @@ local function stand()
     SetEntityInvincible(ped, true)
 end
 
+---Puts a saved look on the body on screen. The clothing script is asked by its own name first,
+---then by the name of the script it stands in for.
+---@param clothing string the saved look, as JSON
+---@return string? why what went wrong, or nil when it is on
+local function putOn(clothing)
+    local read, look = pcall(json.decode, clothing)
+    if not read or type(look) ~= 'table' then return 'the saved look cannot be read' end
+
+    local why = 'no clothing script is running'
+    for _, name in ipairs({ 'dps_appearance', 'illenium-appearance' }) do
+        if GetResourceState(name) == 'started' then
+            local done, fault = pcall(function() exports[name]:setPedAppearance(PlayerPedId(), look) end)
+            if done then return nil end
+            why = ('%s could not put the saved look on: %s'):format(name, fault)
+        end
+    end
+    return why
+end
+
 ---Changes the body on screen to one character, as they were last dressed. It waits on the
 ---server and on the model, so only one of these may run at a time. See previewPed.
 ---@param citizenId? string
 ---@return string? failed why the body on screen is not this character's own, or nil when it is
 ---@return string? worn the model and the clothes in words, to tell two characters apart
+---@return string? note what went wrong with the clothes, for the log, when the face is still theirs
 local function dress(citizenId)
-    local clothing, model, failed
+    local clothing, model, failed, note
     if citizenId then
         clothing, model = lib.callback.await('qbx_core:server:getPreviewPedData', false, citizenId)
     end
@@ -170,13 +190,16 @@ local function dress(citizenId)
         plainPed()
     else
         SetPlayerModel(PlayerId(), model)
-        local dressed = pcall(function() exports['illenium-appearance']:setPedAppearance(PlayerPedId(), json.decode(clothing)) end)
-        if not dressed then failed = 'the saved look could not be put on' end
+        note = putOn(clothing)
+        -- The two online bodies get their face from the saved look, so without it the face is not
+        -- theirs. Any other ped has its own face, whatever happens to its clothes.
+        local body = GetEntityModel(PlayerPedId())
+        if note and (body == `mp_m_freemode_01` or body == `mp_f_freemode_01`) then failed = note end
         SetModelAsNoLongerNeeded(model)
     end
 
     stand()
-    return failed, ('%s %s'):format(model, clothing)
+    return failed, ('%s %s'):format(model, clothing), note
 end
 
 local wanted       -- the character the player last asked to see: a citizen id, or false for none
@@ -403,7 +426,9 @@ local function showList()
             if not photos[id] then
                 DeleteResourceKvp('face:' .. id)
                 beat()
-                why = takePhoto(id, dress(id)) -- waits for the face and the clothes to finish first
+                local failed, worn, note = dress(id)
+                why = takePhoto(id, failed, worn) -- waits for the face and the clothes to finish first
+                if note and not failed then faults[#faults + 1] = ('%s: clothes: %s'):format(id, note) end
             end
             if why then faults[#faults + 1] = ('%s: %s'):format(id, why) else taken = taken + 1 end
             if photos[id] then cards[i].photo = photos[id].url end

@@ -179,13 +179,17 @@ A character never shows another one's face (0.6.2, not seen in game yet). Every 
 place in the game until all are taken, a photo that matches another character's is taken again, and
 a character with no saved look gets the plain head, not the face of the body that stands in.
 
+If the clothes cannot be put on, a ped with a face of its own still gets its photo, and the server
+log says what went wrong (0.7.1). Only the two online bodies go without, because their face is part
+of the saved look.
+
 If a character's ped does not load within 10 seconds, a plain body stands in for it and the screen
 opens as usual. The saved look is not touched.
 
 On a test server (`setr dps:log 1`) the console says how many photos were made, for example
 `[dps_spawn] character photos for player 1: 1 of 1`, and which one failed and why.
 
-The clothes on the character come from `illenium-appearance`, if it is running.
+The clothes on the character come from `dps_appearance` or `illenium-appearance`, if one is running.
 
 ## Change it
 
