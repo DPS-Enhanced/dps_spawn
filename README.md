@@ -157,6 +157,10 @@ then looks at it. A blank or missing photo is taken again, 3 times at most. The 
 kept on the player's own PC and is used when no new one is good, so it can be one outfit behind.
 With none saved, the card shows a plain head and shoulders. Deleting a character deletes its photo.
 
+A character never shows another one's face (0.6.2, not seen in game yet). Every photo keeps its own
+place in the game until all are taken, a photo that matches another character's is taken again, and
+a character with no saved look gets the plain head, not the face of the body that stands in.
+
 If a character's ped does not load within 10 seconds, a plain body stands in for it and the screen
 opens as usual. The saved look is not touched.
 
