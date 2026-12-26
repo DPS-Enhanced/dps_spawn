@@ -152,25 +152,31 @@ end
 ---Changes the body on screen to one character, as they were last dressed. It waits on the
 ---server and on the model, so only one of these may run at a time. See previewPed.
 ---@param citizenId? string
----@return integer? failed the model that would not load, when a plain body stands in for it
+---@return string? failed why the body on screen is not this character's own, or nil when it is
+---@return string? worn the model and the clothes in words, to tell two characters apart
 local function dress(citizenId)
     local clothing, model, failed
     if citizenId then
         clothing, model = lib.callback.await('qbx_core:server:getPreviewPedData', false, citizenId)
     end
 
-    if model and clothing and not loadModel(model) then failed = model end
+    if not model or not clothing then
+        failed = 'no saved look'
+    elseif not loadModel(model) then
+        failed = ('ped %s did not load'):format(model)
+    end
 
-    if model and clothing and not failed then
-        SetPlayerModel(PlayerId(), model)
-        pcall(function() exports['illenium-appearance']:setPedAppearance(PlayerPedId(), json.decode(clothing)) end)
-        SetModelAsNoLongerNeeded(model)
-    else
+    if failed then
         plainPed()
+    else
+        SetPlayerModel(PlayerId(), model)
+        local dressed = pcall(function() exports['illenium-appearance']:setPedAppearance(PlayerPedId(), json.decode(clothing)) end)
+        if not dressed then failed = 'the saved look could not be put on' end
+        SetModelAsNoLongerNeeded(model)
     end
 
     stand()
-    return failed
+    return failed, ('%s %s'):format(model, clothing)
 end
 
 local wanted       -- the character the player last asked to see: a citizen id, or false for none
@@ -203,13 +209,35 @@ end
 -- The game says a photo is ready even when it is blank. So the page looks at each one, and
 -- sends back a copy of it. A good copy is also kept on the player's own PC, for the next time
 -- the game cannot make one.
+--
+-- The game has a few places for photos and gives a freed one to the next character at once. The
+-- page could then still see the last face in it. So every photo keeps its place until all of them
+-- are taken, and one that is the same picture as another character's is taken again.
 
 local TRIES <const> = 3
-local photos = {} -- citizen id -> { url = ..., handle = ... }. The handle only when the page could not copy it.
+local photos = {} -- citizen id -> { url = ..., worn = ..., handle = ... }. The handle only when the page could not copy it.
+local held = {}   -- handle -> true, the places kept until every character has a photo
 local asked = {}  -- question number -> the promise that waits for the page's answer
 local questions = 0
 
-local function savedKey(citizenId) return 'face:' .. citizenId end
+-- 'face:' was the name up to 0.6.1. Those can hold another character's face, so they are not used.
+local function savedKey(citizenId) return 'face2:' .. citizenId end
+
+local function letGo()
+    for handle in pairs(held) do UnregisterPedheadshot(handle) end
+    held = {}
+end
+
+---@param citizenId string
+---@param url string
+---@param worn string
+---@return boolean true when another character, dressed differently, has this very picture
+local function isAnothers(citizenId, url, worn)
+    for id, photo in pairs(photos) do
+        if id ~= citizenId and photo.url == url and photo.worn ~= worn then return true end
+    end
+    return false
+end
 
 ---Waits until the body on screen is finished: the face blended and every part of the clothes
 ---streamed in. A photo taken before that fails, or shows a head that is not done. On a first
@@ -251,10 +279,18 @@ RegisterNUICallback('photoChecked', function(data, cb)
 end)
 
 ---@param citizenId string
+---@param worn string
 ---@return string? why what went wrong, or nil when the photo is good
-local function takeOnce(citizenId)
+local function takeOnce(citizenId, worn)
     local handle = RegisterPedheadshot(PlayerPedId())
     local giveUp = GetGameTimer() + 4000
+
+    -- A place that is still kept for an earlier character holds that character's face.
+    if held[handle] then
+        UnregisterPedheadshot(handle) -- asked for twice, so it is let go twice
+        letGo()
+        return 'the game gave back an earlier photo'
+    end
 
     while not IsPedheadshotReady(handle) or not IsPedheadshotValid(handle) do
         if GetGameTimer() > giveUp then
@@ -276,12 +312,14 @@ local function takeOnce(citizenId)
     local result, copy = look(url)
 
     if result == 'good' and copy then
-        UnregisterPedheadshot(handle)
-        photos[citizenId] = { url = copy }
+        held[handle] = true
+        if isAnothers(citizenId, copy, worn) then return ("%s still held another character's face"):format(name) end
+        print(('[dps_spawn] photo of %s taken in %s, ped %s'):format(citizenId, name, GetEntityModel(PlayerPedId())))
+        photos[citizenId] = { url = copy, worn = worn }
         SetResourceKvp(savedKey(citizenId), copy)
         return nil
     elseif result == 'unread' then
-        photos[citizenId] = { url = url, handle = handle }
+        photos[citizenId] = { url = url, worn = worn, handle = handle }
         return nil
     end
 
@@ -292,15 +330,16 @@ end
 ---Takes a character's photo once the body is finished. A bad one is taken again. If none is
 ---good, the last good one from this PC is used.
 ---@param citizenId string
----@param failed? integer the model that would not load: its stand in must not be photographed
+---@param failed? string why the body on screen is not theirs: a stand in must not be photographed
+---@param worn string
 ---@return string? why what went wrong, for the log. Nil when the photo is new and good.
-local function takePhoto(citizenId, failed)
-    local why = failed and ('ped %s did not load'):format(failed)
+local function takePhoto(citizenId, failed, worn)
+    local why = failed
     if not failed then
         for try = 1, TRIES do
             beat()
             waitForBody(PlayerPedId(), 4000)
-            why = takeOnce(citizenId)
+            why = takeOnce(citizenId, worn)
             if not why then return nil end
             if try < TRIES then Wait(300) end
         end
@@ -308,7 +347,7 @@ local function takePhoto(citizenId, failed)
     beat()
 
     local saved = GetResourceKvpString(savedKey(citizenId))
-    if saved then photos[citizenId] = { url = saved } end
+    if saved then photos[citizenId] = { url = saved, worn = worn } end
     return why .. (saved and ', the saved one is used' or ', none saved')
 end
 
@@ -362,6 +401,7 @@ local function showList()
             wanted = wanted + 1
             local why
             if not photos[id] then
+                DeleteResourceKvp('face:' .. id)
                 beat()
                 why = takePhoto(id, dress(id)) -- waits for the face and the clothes to finish first
             end
@@ -369,6 +409,7 @@ local function showList()
             if photos[id] then cards[i].photo = photos[id].url end
         end
     end
+    letGo()
 
     -- Tells the server how the photos went, because a fault here shows in no log otherwise.
     -- The server only prints it on a test server.
