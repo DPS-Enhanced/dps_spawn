@@ -174,6 +174,7 @@ end
 ---@return string? failed why the body on screen is not this character's own, or nil when it is
 ---@return string? worn the model and the clothes in words, to tell two characters apart
 ---@return string? note what went wrong with the clothes, for the log, when the face is still theirs
+---@return integer? model the ped they wear
 local function dress(citizenId)
     local clothing, model, failed, note
     if citizenId then
@@ -199,7 +200,14 @@ local function dress(citizenId)
     end
 
     stand()
-    return failed, ('%s %s'):format(model, clothing), note
+    return failed, ('%s %s'):format(model, clothing), note, model
+end
+
+---Whether the body on screen is still this ped. spawnmanager can be half way through the stock
+---start when it is told to stop. It then finishes, and puts its own ped on over the character.
+---@param model integer
+local function isBody(model)
+    return GetEntityModel(PlayerPedId()) & 0xFFFFFFFF == model & 0xFFFFFFFF
 end
 
 local wanted       -- the character the player last asked to see: a citizen id, or false for none
@@ -243,8 +251,9 @@ local held = {}   -- handle -> true, the places kept until every character has a
 local asked = {}  -- question number -> the promise that waits for the page's answer
 local questions = 0
 
--- 'face:' was the name up to 0.6.1. Those can hold another character's face, so they are not used.
-local function savedKey(citizenId) return 'face2:' .. citizenId end
+-- 'face:' was the name up to 0.6.1 and 'face2:' up to 0.7.1. Those can hold another face, so they
+-- are not used.
+local function savedKey(citizenId) return 'face3:' .. citizenId end
 
 local function letGo()
     for handle in pairs(held) do UnregisterPedheadshot(handle) end
@@ -303,8 +312,10 @@ end)
 
 ---@param citizenId string
 ---@param worn string
+---@param model integer the ped that must be on screen from start to end
 ---@return string? why what went wrong, or nil when the photo is good
-local function takeOnce(citizenId, worn)
+local function takeOnce(citizenId, worn, model)
+    if not isBody(model) then return ('another script put ped %s on'):format(GetEntityModel(PlayerPedId())) end
     local handle = RegisterPedheadshot(PlayerPedId())
     local giveUp = GetGameTimer() + 4000
 
@@ -334,6 +345,11 @@ local function takeOnce(citizenId, worn)
     local url = ('https://nui-img/%s/%s?t=%d%d'):format(name, name, GetGameTimer(), questions)
     local result, copy = look(url)
 
+    if not isBody(model) then
+        UnregisterPedheadshot(handle)
+        return ('another script put ped %s on during the photo'):format(GetEntityModel(PlayerPedId()))
+    end
+
     if result == 'good' and copy then
         held[handle] = true
         if isAnothers(citizenId, copy, worn) then return ("%s still held another character's face"):format(name) end
@@ -350,28 +366,32 @@ local function takeOnce(citizenId, worn)
     return result == 'silent' and 'the page did not answer' or ('the photo is %s'):format(result)
 end
 
----Takes a character's photo once the body is finished. A bad one is taken again. If none is
----good, the last good one from this PC is used.
+---Puts a character on screen and takes their photo once the body is finished. A bad one is taken
+---again, and a character whose body was swapped is put back on first. A stand in is never
+---photographed. If none is good, the last good one from this PC is used.
 ---@param citizenId string
----@param failed? string why the body on screen is not theirs: a stand in must not be photographed
----@param worn string
 ---@return string? why what went wrong, for the log. Nil when the photo is new and good.
-local function takePhoto(citizenId, failed, worn)
+---@return string? note what went wrong with the clothes, for the log
+local function takePhoto(citizenId)
+    local failed, worn, note, model = dress(citizenId)
     local why = failed
-    if not failed then
-        for try = 1, TRIES do
-            beat()
-            waitForBody(PlayerPedId(), 4000)
-            why = takeOnce(citizenId, worn)
-            if not why then return nil end
-            if try < TRIES then Wait(300) end
+    for try = 1, TRIES do
+        if failed then why = failed break end
+        beat()
+        waitForBody(PlayerPedId(), 4000)
+        why = takeOnce(citizenId, worn, model)
+        if not why then return nil, note end
+        print(('[dps_spawn] photo of %s, try %d: %s'):format(citizenId, try, why))
+        if try < TRIES then
+            Wait(300)
+            if not isBody(model) then failed, worn, note, model = dress(citizenId) end
         end
     end
     beat()
 
     local saved = GetResourceKvpString(savedKey(citizenId))
     if saved then photos[citizenId] = { url = saved, worn = worn } end
-    return why .. (saved and ', the saved one is used' or ', none saved')
+    return why .. (saved and ', the saved one is used' or ', none saved'), note
 end
 
 ---@param citizenId? string one character's photo, or every photo when left out
@@ -425,10 +445,11 @@ local function showList()
             local why
             if not photos[id] then
                 DeleteResourceKvp('face:' .. id)
+                DeleteResourceKvp('face2:' .. id)
                 beat()
-                local failed, worn, note = dress(id)
-                why = takePhoto(id, failed, worn) -- waits for the face and the clothes to finish first
-                if note and not failed then faults[#faults + 1] = ('%s: clothes: %s'):format(id, note) end
+                local note
+                why, note = takePhoto(id)
+                if note then faults[#faults + 1] = ('%s: clothes: %s'):format(id, note) end
             end
             if why then faults[#faults + 1] = ('%s: %s'):format(id, why) else taken = taken + 1 end
             if photos[id] then cards[i].photo = photos[id].url end

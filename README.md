@@ -179,6 +179,10 @@ A character never shows another one's face (0.6.2, not seen in game yet). Every 
 place in the game until all are taken, a photo that matches another character's is taken again, and
 a character with no saved look gets the plain head, not the face of the body that stands in.
 
+The stock `spawnmanager` can still be starting a player when the character screen opens, and it
+then puts its own ped on over the first character. The ped is checked before and after each photo,
+and the character is put back on when it is not theirs (0.7.2, not seen in game yet).
+
 If the clothes cannot be put on, a ped with a face of its own still gets its photo, and the server
 log says what went wrong (0.7.1). Only the two online bodies go without, because their face is part
 of the saved look.
