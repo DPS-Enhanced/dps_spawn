@@ -151,11 +151,17 @@ whether players can delete a character (`enableDeleteButton`), the date limits a
 nationalities.
 
 Each card carries a photo of the character's face. The game makes it, the same way it makes the
-pictures in its own contact lists, so nothing is stored and nothing is uploaded. The photo is
-taken only once the face and the clothes have finished loading, which on a first join can take a
-few seconds, and a failed photo is tried once more. If the game still cannot make one, the card
-shows a plain head and shoulders. On a test server (`setr dps:log 1`) the console says how many
-photos were made, for example `[dps_spawn] character photos for player 1: 1 of 1`.
+pictures in its own contact lists, and nothing is uploaded. The photo is taken only once the face
+and the clothes have finished loading, which on a first join can take a few seconds. The screen
+then looks at it. A blank or missing photo is taken again, 3 times at most. The last good photo is
+kept on the player's own PC and is used when no new one is good, so it can be one outfit behind.
+With none saved, the card shows a plain head and shoulders. Deleting a character deletes its photo.
+
+If a character's ped does not load within 10 seconds, a plain body stands in for it and the screen
+opens as usual. The saved look is not touched.
+
+On a test server (`setr dps:log 1`) the console says how many photos were made, for example
+`[dps_spawn] character photos for player 1: 1 of 1`, and which one failed and why.
 
 The clothes on the character come from `illenium-appearance`, if it is running.
 

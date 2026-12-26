@@ -107,8 +107,53 @@ let canDelete = false;
 
 // A photo is only ever one the game made, or one packed into the message. Never a web address.
 function safePhoto(photo) {
-    return typeof photo === 'string' && /^(https:\/\/nui-img\/|data:image\/(png|jpeg|webp);base64,)[\w\-/+=.]+$/.test(photo) ? photo : null;
+    return typeof photo === 'string' && /^(https:\/\/nui-img\/[\w\-/.]+(\?t=\d+)?|data:image\/(png|jpeg|webp);base64,[\w\-/+=.]+)$/.test(photo) ? photo : null;
 }
+
+// Is there anything to see? A blank photo is see-through, or one flat colour from side to side.
+function isBlank(pixels) {
+    let seen = 0, sum = 0, squares = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i + 3] < 16) continue;
+        const light = 0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2];
+        seen += 1;
+        sum += light;
+        squares += light * light;
+    }
+    if (seen < pixels.length / 4 / 20) return true;
+    const mean = sum / seen;
+    return Math.sqrt(Math.max(0, squares / seen - mean * mean)) < 4;
+}
+
+// The game asks if a photo it made is any good. The answer carries a copy, so the card no longer
+// needs the game to hold on to the photo.
+function checkPhoto(id, url) {
+    const src = safePhoto(url);
+    if (!src) return send('photoChecked', { id, result: 'missing' });
+
+    const image = new Image();
+    image.crossOrigin = 'anonymous';
+    image.onerror = () => send('photoChecked', { id, result: 'missing' });
+    image.onload = () => {
+        if (!image.naturalWidth) return send('photoChecked', { id, result: 'missing' });
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.width = image.naturalWidth;
+            canvas.height = image.naturalHeight;
+            const pen = canvas.getContext('2d');
+            pen.drawImage(image, 0, 0);
+            if (isBlank(pen.getImageData(0, 0, canvas.width, canvas.height).data)) return send('photoChecked', { id, result: 'blank' });
+            return send('photoChecked', { id, result: 'good', copy: canvas.toDataURL('image/png') });
+        } catch {
+            return send('photoChecked', { id, result: 'unread' });
+        }
+    };
+    image.src = src;
+}
+
+window.addEventListener('message', ({ data }) => {
+    if (data.action === 'photoCheck') checkPhoto(data.id, data.url);
+});
 
 function lookAt(index, tellGame) {
     if (!people.length || picked) return;
