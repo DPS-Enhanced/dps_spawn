@@ -6,7 +6,7 @@ use_experimental_fxv2_oal 'yes'
 name 'dps_spawn'
 author 'DPS Enhanced'
 description 'Character and spawn selection for Qbox: DPS screens for choosing a character and where to start, with a camera over each spawn point, job spawns and a first-time welcome. Called dps_welcome until v0.4.0.'
-version '0.6.2'
+version '0.7.0'
 repository 'https://github.com/DPS-Enhanced/dps_spawn'
 license 'GPL-3.0-or-later'
 
@@ -55,8 +55,8 @@ files {
     'web/loading/loading.js',
     'web/loading/config.js',
     'web/loading/dps-logo.svg',
-    -- Your own video, pictures and music for the loading screen go in web/loading/ and are
-    -- picked up by these lines.
+    -- The loading screen's video, pictures and music live in a pack of their own (see README).
+    -- Kept in web/loading/ instead, they are picked up by these lines.
     'web/loading/*.webm',
     'web/loading/*.jpg',
     'web/loading/*.png',

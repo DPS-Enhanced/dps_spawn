@@ -4,20 +4,25 @@
 window.DPS_LOADING = {
     serverName: 'Del Perro Sands',
 
+    // ---------- Where the video, pictures and music are ----------
+    // A pack of their own, so a change to dps_spawn does not make every player download the
+    // video again. See "The loading video" in the README. Leave it empty ('') to keep the files
+    // in this folder instead.
+    mediaFrom: 'https://cfx-nui-dps_loading_media/',
+
     // ---------- Background ----------
     // Pick ONE of these. The first one that is filled in is used:
     //   youtube  a YouTube video ID: the letters after "watch?v=" in the video's address
-    //   video    a video file in this folder, for example 'intro.webm' (add it to fxmanifest.lua too)
-    //   images   pictures in this folder, shown one after another
+    //   video    a video file in the media pack, for example 'intro.webm'
+    //   images   pictures in the media pack, shown one after another
     // If none is set, or the video cannot play, the DPS background is shown instead.
     background: {
         // A YouTube video is streamed from the internet each time, and its owner can switch
-        // that off. A video file ships with the resource and always plays. Leave youtube empty
-        // to use the file.
+        // that off. A video file always plays. Leave youtube empty to use the file.
         youtube: '',
-        // The loading video. To use another clip, replace this one file and keep its name:
-        // web/loading/loading.webm. A .webm in VP9, with no sound, that loops cleanly.
-        // The file is not in the public repository. Put your own in the folder on your server.
+        // The loading video. To use another clip, replace this one file in the media pack and
+        // keep its name. A .webm in VP9, with no sound, that loops cleanly.
+        // The file is not in the public repository. Put your own in the pack on your server.
         video: 'loading.webm',
         images: [],
         imageSeconds: 8,
@@ -59,7 +64,7 @@ window.DPS_LOADING = {
     links: [],
 
     // ---------- Music ----------
-    // Sound files in this folder. Any .ogg or .mp3 here is picked up. Leave the list empty
+    // Sound files in the media pack. Any .ogg or .mp3 there is picked up. Leave the list empty
     // for no music. Only use music you have the right to use, and credit it in the README.
     //   { file: 'song.ogg', title: 'Artist - Song' }
     // The title is shown on the loading screen as the song now playing. The fuller credit,

@@ -60,19 +60,39 @@ function startYouTube(id) {
     setTimeout(() => { if (!ready) useBackdrop(); }, 8000);
 }
 
+// Where a video, picture or song is: a full address as it stands, anything else in the media pack.
+const mediaFrom = config.mediaFrom || '';
+const media = (file) => (/^https?:/.test(file) ? file : mediaFrom + file);
+
+// The media pack can start a moment after this screen, so a file that is not there yet is asked
+// for again, once a second, this many times.
+const TRIES = 15;
+
 function startVideo(file) {
     const video = $('video');
-    video.src = file;
-    video.onerror = useBackdrop;
-    video.oncanplay = () => { video.hidden = false; };
-    video.play().catch(useBackdrop);
+    let tries = 0;
+    const load = () => {
+        video.src = media(file);
+        video.play().catch(() => {});   // a file that is not there is reported by onerror
+    };
+    video.onerror = () => {
+        tries += 1;
+        if (tries < TRIES) { setTimeout(load, 1000); return; }
+        console.log(`[dps_spawn] loading video: not found after ${tries} tries (${media(file)})`);
+        useBackdrop();
+    };
+    video.oncanplay = () => {
+        if (video.hidden) console.log(`[dps_spawn] loading video: playing, try ${tries + 1}`);
+        video.hidden = false;
+    };
+    load();
 }
 
 function startImages(files) {
     const slides = files.map((file) => {
         const slide = document.createElement('div');
         slide.className = 'slide';
-        slide.style.backgroundImage = `url("${encodeURI(file)}")`;
+        slide.style.backgroundImage = `url("${encodeURI(media(file))}")`;
         $('slides').append(slide);
         return slide;
     });
@@ -168,7 +188,7 @@ let song = 0;
 
 function playSong(index) {
     song = (index + songs.length) % songs.length;
-    audio.src = songs[song].file;
+    audio.src = media(songs[song].file);
     setText('song', songs[song].title);
     audio.play().catch(() => {});
 }
@@ -182,13 +202,19 @@ if (songs.length) {
     audio.addEventListener('ended', () => playSong(song + 1));
 
     // A song that is listed but cannot be played, because its file is not there, is skipped.
-    // If none of them can be played, the music line is hidden and the screen carries on.
+    // If none of them can be played, the list is tried again as the video is, and in the end the
+    // music line is hidden and the screen carries on.
     let missing = 0;
-    audio.addEventListener('playing', () => { missing = 0; });
+    let rounds = 0;
+    audio.addEventListener('playing', () => { missing = 0; rounds = 0; });
     audio.addEventListener('error', () => {
         missing += 1;
-        if (missing >= songs.length) { $('music').hidden = true; return; }
-        playSong(song + 1);
+        if (missing < songs.length) { playSong(song + 1); return; }
+        missing = 0;
+        rounds += 1;
+        if (rounds < TRIES) { setTimeout(() => playSong(song + 1), 1000); return; }
+        console.log('[dps_spawn] loading music: not found');
+        $('music').hidden = true;
     });
     playSong(Math.floor(Math.random() * songs.length));
 

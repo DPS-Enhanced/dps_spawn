@@ -94,14 +94,32 @@ face, blocks on haze with an orange edge and soft corners, the thing in focus li
 
 ## The loading video
 
-The loading screen plays one video file behind everything: `web/loading/loading.webm`.
+The loading screen plays one video file behind everything: `loading.webm`, with the songs beside
+it. They live in a pack of their own, `dps_loading_media` (0.7.0, not seen in game yet).
 
-**The file is not in this repository.** A clip that is free to use is not always ours to
-republish, so each server brings its own. Without the file the screen shows its own dusk
-backdrop, and nothing breaks.
+**Why a pack of its own.** The game packs a resource into one file. With an 88 MB video inside
+`dps_spawn`, changing one line of its code made every player download 101 MB again. The media
+pack only changes when the video or the music does.
 
-**To use a clip, or swap it for another: put one file in that folder with that name.** Nothing
-else changes. Restart the resource and players see it the next time they join.
+**Make the pack on your server.** A folder `dps_loading_media` with your video and songs in it, and
+this `fxmanifest.lua`:
+
+```lua
+fx_version 'cerulean'
+game 'gta5'
+
+files { '*.webm', '*.ogg', '*.mp3', '*.jpg', '*.png' }
+```
+
+Start it before this one: `ensure dps_loading_media`, then `ensure dps_spawn`. To keep the files in
+`web/loading/` instead, set `mediaFrom: ''` in `web/loading/config.js`.
+
+**The files are not in this repository.** A clip that is free to use is not always ours to
+republish, so each server brings its own. Without them the screen shows its own dusk backdrop,
+and nothing breaks. The game log says whether the video played: `[dps_spawn] loading video: ...`.
+
+**To swap the video: replace that one file and keep its name.** Restart the server and players see
+it the next time they join.
 
 What the file should be:
 
@@ -119,7 +137,7 @@ YouTube video is streamed from the internet each time and its owner can switch t
 
 1. Put this folder in `resources/[dps]/`.
 2. Do not run `qbx_spawn` as well. This resource answers to its name, so `qbx_core` needs no change.
-3. `ensure dps_spawn` in `server.cfg`.
+3. `ensure dps_spawn` in `server.cfg`, after your loading media pack if you use one (see above).
 
 Needs `ox_lib`, `oxmysql`, `qbx_core` and `dps_lib`.
 
